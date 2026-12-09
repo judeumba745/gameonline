@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const {
     Server
@@ -398,12 +399,38 @@ async function persistTournament() {
 
 /*========================================================EXPRESS========================================================*/
 app.use(express.json());
+/* Sécurité : ne jamais servir le code du serveur ni ses fichiers de configuration */
+app.use((req, res, next) => {
+    let chemin = '';
+    try { chemin = decodeURIComponent(req.path).toLowerCase(); } catch (e) { return res.status(400).send('Requête invalide'); }
+    if (/(^|\/)\./.test(chemin) || /(^|\/)(server\.js|package(-lock)?\.json|node_modules)(\/|$)/.test(chemin)) {
+        return res.status(404).send('Not found');
+    }
+    next();
+});
 app.use(express.static('public', {
     maxAge: '1'
 }));
 app.use(express.static(__dirname, {
     maxAge: '1'
 }));
+/* Pages HTML : la majuscule/minuscule n'a plus d'importance (Chevaux.html = chevaux.html)
+   et l'ancienne adresse lotterie.html mène à loterie.html. */
+const ALIAS_PAGES = { 'lotterie.html': 'loterie.html' };
+app.use((req, res, next) => {
+    if (req.method !== 'GET' || !/\.html$/i.test(req.path)) return next();
+    let voulu = '';
+    try { voulu = decodeURIComponent(req.path).replace(/^\/+/, '').toLowerCase(); } catch (e) { return next(); }
+    if (!voulu || voulu.includes('/') || voulu.includes('\\') || voulu.includes('..')) return next();
+    voulu = ALIAS_PAGES[voulu] || voulu;
+    for (const dossier of [path.join(__dirname, 'public'), __dirname]) {
+        try {
+            const trouve = fs.readdirSync(dossier).find(nom => nom.toLowerCase() === voulu);
+            if (trouve) return res.sendFile(path.join(dossier, trouve));
+        } catch (e) { /* dossier absent : on continue */ }
+    }
+    next();
+});
 /*========================================================UTILITAIRES POINTS========================================================*/
 function normalizePhone(phone) {
     if (!phone) return '';
