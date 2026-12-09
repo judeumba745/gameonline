@@ -306,6 +306,26 @@ async function initializeDatabase() {
         await pool.query(`ALTER TABLE tournaments ALTER COLUMN final_scheduled_at TYPE TIMESTAMPTZ USING final_scheduled_at AT TIME ZONE 'UTC'`).catch(()=>{});
         await pool.query(`ALTER TABLE tournament_matches ALTER COLUMN datetime TYPE TIMESTAMPTZ USING datetime AT TIME ZONE 'UTC'`).catch(()=>{});
 
+        await pool.query(`CREATE TABLE IF NOT EXISTS withdrawals (
+            id BIGSERIAL PRIMARY KEY, phone VARCHAR(30) NOT NULL, player_id TEXT NOT NULL,
+            firstname VARCHAR(100), name VARCHAR(100), points BIGINT NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'pending',
+            created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP, paid_at TIMESTAMPTZ
+        )`);
+        await pool.query(`CREATE TABLE IF NOT EXISTS loterie_draws (
+            tirage TIMESTAMPTZ PRIMARY KEY, numeros INTEGER[] NOT NULL, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        )`);
+        await pool.query(`CREATE TABLE IF NOT EXISTS loterie_tickets (
+            id BIGSERIAL PRIMARY KEY, phone VARCHAR(30) NOT NULL, player_id TEXT NOT NULL,
+            tirage TIMESTAMPTZ NOT NULL, boules INTEGER[] NOT NULL, mise BIGINT NOT NULL,
+            statut VARCHAR(20) NOT NULL DEFAULT 'en_attente', correspondances INTEGER NOT NULL DEFAULT 0,
+            gain BIGINT NOT NULL DEFAULT 0, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        )`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_loterie_tickets_tirage ON loterie_tickets(tirage, statut)`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_loterie_tickets_player ON loterie_tickets(player_id)`);
+        await pool.query(`CREATE TABLE IF NOT EXISTS aviator_rounds (
+            id BIGSERIAL PRIMARY KEY, crash_point NUMERIC(10,2) NOT NULL, created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        )`);
         console.log('✅ PostgreSQL : tables prêtes');
     } catch (err) {
         console.error('❌ PostgreSQL : impossible de créer les tables :', err.message);
@@ -1661,8 +1681,10 @@ app.get('/api/paris/dashboard', requireAdmin, async (req, res) => {
         const history = historyResult.rows.map(row => ({
             player: `${row.firstname || ''} ${row.name || ''}`.trim(), action: row.reason || row.type, amount: Number(row.points), time: timeAgo(new Date(row.created_at).getTime())
         }));
+        const retraits = await pool.query(`SELECT id, phone, firstname, name, points, created_at FROM withdrawals WHERE status = 'pending' ORDER BY created_at ASC`);
         res.json({
-            success: true, stats, players, history
+            success: true, stats, players, history,
+            withdrawals: retraits.rows.map(x => ({ id: x.id, phone: x.phone, firstname: x.firstname, name: x.name, points: Number(x.points) }))
         });
     } catch (err) {
         console.error('Dashboard PARIS:', err);
@@ -1747,7 +1769,8 @@ RÈGLES DES PARIS — décidées UNIQUEMENT par le serveur.
 Le navigateur ne peut plus choisir le résultat ni le multiplicateur.
 Pour changer une règle, modifie seulement cette section.
 ========================================================*/
-const PARI_JEUX = ['aviator', 'loterie', 'cheval', 'voiture'];
+/* Aviator n'est plus ici : il a ses propres routes /api/aviator/* (crash secret, géré par le serveur) */
+const PARI_JEUX = ['loterie', 'cheval', 'voiture'];
 const PARI_REGLES = {
     cheval: { choix: ['cheval1', 'cheval2', 'cheval3', 'cheval4'], multiplicateur: 2 },
     voiture: { choix: ['voiture1', 'voiture2', 'voiture3', 'voiture4'], multiplicateur: 2 },
@@ -2081,11 +2104,398 @@ app.post( '/api/paris/race/:raceId/start', requireAdmin, (req, res) => {
         });
     }
 });
+/*========================================================
+RETRAITS DE POINTS (le joueur demande, l'admin paie depuis le dashboard)
+========================================================*/
+async function demanderRetrait(player, montant) {
+    const phone = normalizePhone(player.phone);
+    const pts = Math.floor(Number(montant));
+    if (!phone) throw new Error('Numéro de téléphone manquant');
+    if (!Number.isFinite(pts) || pts <= 0) throw new Error('Nombre de points invalide');
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        /* Les points sont retirés tout de suite : le joueur ne peut pas les rejouer pendant l'attente */
+        const w = await client.query(
+            `UPDATE player_wallets SET points = points - $1, updated_at = CURRENT_TIMESTAMP
+             WHERE phone = $2 AND points >= $1 RETURNING *`, [pts, phone]);
+        if (w.rowCount !== 1) throw new Error('Points insuffisants');
+        const r = await client.query(
+            `INSERT INTO withdrawals (phone, player_id, firstname, name, points)
+             VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+            [phone, String(player.id), player.firstname || '', player.name || '', pts]);
+        await client.query(
+            `INSERT INTO point_transactions (phone, type, points, reason) VALUES ($1,'withdraw',$2,$3)`,
+            [phone, pts, 'Demande de retrait']);
+        await client.query('COMMIT');
+        return { withdrawal: r.rows[0], wallet: w.rows[0] };
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+async function payerRetrait(id) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const r = await client.query(`SELECT * FROM withdrawals WHERE id = $1 FOR UPDATE`, [id]);
+        if (!r.rowCount) throw new Error('Demande introuvable');
+        const w = r.rows[0];
+        if (w.status !== 'pending') throw new Error('Cette demande est déjà traitée');
+        await client.query(`UPDATE withdrawals SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = $1`, [id]);
+        await client.query(
+            `UPDATE player_wallets SET total_paid = total_paid + $1, updated_at = CURRENT_TIMESTAMP WHERE phone = $2`,
+            [w.points, w.phone]);
+        await client.query(
+            `INSERT INTO point_transactions (phone, type, points, reason) VALUES ($1,'paid',$2,$3)`,
+            [w.phone, w.points, 'Retrait payé']);
+        await client.query('COMMIT');
+        return w;
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+app.post('/api/player/withdraw', async (req, res) => {
+    try {
+        const player = fullGamePlayers.find(p => String(p.id) === String(req.body.token));
+        if (!player) return res.status(404).json({ success: false, error: 'Joueur introuvable' });
+        const { withdrawal, wallet } = await demanderRetrait(player, req.body.points);
+        await emitWalletUpdate(player.phone);
+        io.emit('withdrawRequest', { id: withdrawal.id, phone: withdrawal.phone, points: Number(withdrawal.points) });
+        res.json({ success: true, points: Number(wallet.points), withdrawn: Number(withdrawal.points) });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+app.get('/api/admin/withdrawals', requireAdmin, async (req, res) => {
+    try {
+        const r = await pool.query(`SELECT id, phone, firstname, name, points, created_at FROM withdrawals WHERE status = 'pending' ORDER BY created_at ASC`);
+        res.json({ success: true, withdrawals: r.rows.map(x => ({ id: x.id, phone: x.phone, firstname: x.firstname, name: x.name, points: Number(x.points), createdAt: x.created_at })) });
+    } catch (err) {
+        res.status(500).json({ success: false, error: 'Erreur retraits' });
+    }
+});
+app.post('/api/admin/withdrawals/:id/pay', requireAdmin, async (req, res) => {
+    try {
+        const w = await payerRetrait(Number(req.params.id));
+        await emitWalletUpdate(w.phone);
+        res.json({ success: true, message: 'Retrait marqué comme payé' });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+/*========================================================
+LOTERIE — 4 tirages par jour (00h, 06h, 12h, 18h, heure de Kinshasa)
+Le serveur tire les numéros et paie les gagnants : même résultat pour tous.
+========================================================*/
+const LOTERIE_HEURES = [0, 6, 12, 18];
+const LOTERIE_FERMETURE_MS = 15 * 1000;   /* plus de mise 15 s avant le tirage */
+let loterieOccupee = false;
+let loterieDernierTraite = 0;
+
+function loterieCreneaux(nowMs) {
+    const p = kinshasaParts(new Date(nowMs));
+    const y = Number(p.year), m = Number(p.month), d = Number(p.day);
+    const liste = [];
+    for (let off = -1; off <= 1; off++) {
+        for (const h of LOTERIE_HEURES) liste.push(zonedDateTime(y, m, d + off, h, 0, 0));
+    }
+    liste.sort((a, b) => a - b);
+    return {
+        precedent: liste.filter(t => t.getTime() <= nowMs).pop(),
+        suivant: (minMs) => liste.find(t => t.getTime() > minMs)
+    };
+}
+function loterieHeureKinshasa(date) {
+    return Number(kinshasaParts(date).hour) % 24;
+}
+async function loterieFaireTirage(creneau) {
+    const client = await pool.connect();
+    const phonesGagnants = new Set();
+    try {
+        await client.query('BEGIN');
+        const ins = await client.query(
+            `INSERT INTO loterie_draws (tirage, numeros) VALUES ($1,$2) ON CONFLICT (tirage) DO NOTHING RETURNING numeros`,
+            [creneau, tirerLoterie()]);
+        const numeros = ins.rowCount
+            ? ins.rows[0].numeros
+            : (await client.query(`SELECT numeros FROM loterie_draws WHERE tirage = $1`, [creneau])).rows[0].numeros;
+        const tickets = await client.query(
+            `SELECT * FROM loterie_tickets WHERE tirage = $1 AND statut = 'en_attente' FOR UPDATE`, [creneau]);
+        for (const t of tickets.rows) {
+            const trouvees = t.boules.filter(n => numeros.includes(n)).length;
+            const mult = PARI_REGLES.loterie.multiplicateurs[trouvees] || 0;
+            const gain = Math.floor(Number(t.mise) * mult);
+            await client.query(
+                `UPDATE loterie_tickets SET statut = $2, correspondances = $3, gain = $4 WHERE id = $1`,
+                [t.id, gain > 0 ? 'gagne' : 'perdu', trouvees, gain]);
+            if (gain > 0) {
+                await client.query(
+                    `UPDATE player_wallets SET points = points + $1, total_won = total_won + $1, updated_at = CURRENT_TIMESTAMP WHERE phone = $2`,
+                    [gain, t.phone]);
+                await client.query(
+                    `INSERT INTO point_transactions (phone, type, points, reason) VALUES ($1,'win',$2,'Gain loterie')`,
+                    [t.phone, gain]);
+                phonesGagnants.add(t.phone);
+            }
+        }
+        await client.query('COMMIT');
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+    for (const phone of phonesGagnants) await emitWalletUpdate(phone);
+    io.emit('loterieTirage', { tirage: creneau.toISOString() });
+}
+async function loterieTick() {
+    if (loterieOccupee) return;
+    loterieOccupee = true;
+    try {
+        const now = Date.now();
+        const creneaux = new Map();
+        const dus = await pool.query(`SELECT DISTINCT tirage FROM loterie_tickets WHERE statut = 'en_attente' AND tirage <= $1`, [new Date(now)]);
+        dus.rows.forEach(r => creneaux.set(new Date(r.tirage).getTime(), new Date(r.tirage)));
+        const dernier = loterieCreneaux(now).precedent;
+        if (dernier && dernier.getTime() !== loterieDernierTraite) creneaux.set(dernier.getTime(), dernier);
+        for (const c of creneaux.values()) await loterieFaireTirage(c);
+        if (dernier) loterieDernierTraite = dernier.getTime();
+    } catch (err) {
+        console.error('Loterie tick:', err.message);
+    } finally {
+        loterieOccupee = false;
+    }
+}
+app.get('/api/loterie/etat', async (req, res) => {
+    try {
+        const player = fullGamePlayers.find(p => String(p.id) === String(req.query.token));
+        if (!player) return res.status(404).json({ success: false, error: 'Joueur introuvable' });
+        const now = Date.now();
+        const prochain = loterieCreneaux(now).suivant(now);
+        const tickets = await pool.query(
+            `SELECT id, tirage, boules, mise, statut, correspondances, gain FROM loterie_tickets
+             WHERE player_id = $1 ORDER BY created_at DESC LIMIT 60`, [String(player.id)]);
+        const tirages = await pool.query(`SELECT tirage, numeros FROM loterie_draws ORDER BY tirage DESC LIMIT 12`);
+        res.json({
+            success: true,
+            now: new Date(now).toISOString(),
+            prochainTirage: prochain.toISOString(),
+            prochaineHeure: loterieHeureKinshasa(prochain),
+            mesTickets: tickets.rows.map(t => ({
+                id: String(t.id), tirage: new Date(t.tirage).toISOString(), boules: t.boules,
+                mise: Number(t.mise), statut: t.statut, correspondances: t.correspondances, gain: Number(t.gain)
+            })),
+            derniersTirages: tirages.rows.map(d => ({ tirage: new Date(d.tirage).toISOString(), numeros: d.numeros }))
+        });
+    } catch (err) {
+        console.error('Loterie état:', err);
+        res.status(500).json({ success: false, error: 'Erreur serveur loterie' });
+    }
+});
+app.post('/api/loterie/miser', async (req, res) => {
+    try {
+        const { token, boules, mise } = req.body;
+        const player = fullGamePlayers.find(p => String(p.id) === String(token));
+        if (!player) return res.status(404).json({ success: false, error: 'Joueur introuvable' });
+        const choisies = Array.isArray(boules) ? boules.map(Number) : [];
+        const valides = choisies.length >= 1 && choisies.length <= 5
+            && choisies.every(n => Number.isInteger(n) && n >= 1 && n <= 90)
+            && new Set(choisies).size === choisies.length;
+        if (!valides) return res.status(400).json({ success: false, error: 'Choisissez entre 1 et 5 boules différentes (1 à 90)' });
+        const montant = Math.floor(Number(mise));
+        if (!Number.isFinite(montant) || montant <= 0) return res.status(400).json({ success: false, error: 'Mise invalide' });
+        const phone = await ensureWallet(player);
+        const now = Date.now();
+        const tirage = loterieCreneaux(now).suivant(now + LOTERIE_FERMETURE_MS);
+        const client = await pool.connect();
+        let ticket, wallet;
+        try {
+            await client.query('BEGIN');
+            const w = await client.query(
+                `UPDATE player_wallets SET points = points - $1, total_spent = total_spent + $1, updated_at = CURRENT_TIMESTAMP
+                 WHERE phone = $2 AND points >= $1 RETURNING *`, [montant, phone]);
+            if (w.rowCount !== 1) throw new Error('Points insuffisants');
+            wallet = w.rows[0];
+            const t = await client.query(
+                `INSERT INTO loterie_tickets (phone, player_id, tirage, boules, mise) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+                [phone, String(player.id), tirage, choisies.sort((a, b) => a - b), montant]);
+            await client.query(
+                `INSERT INTO point_transactions (phone, type, points, reason) VALUES ($1,'debit',$2,'Mise loterie')`, [phone, montant]);
+            await client.query('COMMIT');
+            ticket = { id: String(t.rows[0].id), tirage: tirage.toISOString(), boules: choisies, mise: montant, statut: 'en_attente' };
+        } catch (err) {
+            await client.query('ROLLBACK');
+            throw err;
+        } finally {
+            client.release();
+        }
+        await emitWalletUpdate(phone);
+        res.json({ success: true, ticket, wallet: { points: Number(wallet.points) } });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
+/*========================================================
+AVIATOR — manches partagées, entièrement gérées par le serveur
+- Le point de crash est tiré en secret et n'est JAMAIS envoyé avant le crash.
+- Il peut aller de 1,00x (crash immédiat) jusqu'à 1000,00x.
+- Au-dessus de 50,00x : au maximum une fois toutes les 30 minutes.
+- Le serveur calcule le multiplicateur avec sa propre horloge au moment du retrait.
+========================================================*/
+const AVIATOR = {
+    attenteMs: 7000,                 /* durée des mises avant le décollage */
+    pauseMs: 4000,                   /* pause après un crash */
+    croissance: 0.09,                /* multiplicateur = e^(croissance × secondes) → 1000x en ~77 s */
+    crashMax: 1000,
+    seuilHaut: 50,
+    delaiHautMs: 30 * 60 * 1000,     /* 1 seul crash > 50x par tranche de 30 minutes */
+    instantDen: 25                   /* 1 manche sur 25 (4 %) crashe à 1,00x */
+};
+const aviator = {
+    id: 0, phase: 'idle', crashPoint: 1, endsAt: 0, startedAt: 0,
+    bets: new Map(), history: [], lastHighAt: 0
+};
+function aviatorMultAt(ms) {
+    return Math.floor(Math.exp(AVIATOR.croissance * ms / 1000) * 100) / 100;
+}
+function aviatorTirerCrash(now) {
+    const E = 2 ** 40;
+    const brut = () => {
+        const h = crypto.randomInt(0, E);
+        if (h % AVIATOR.instantDen === 0) return 1.00;
+        return Math.min(Math.floor((100 * E - h) / (E - h)) / 100, AVIATOR.crashMax);
+    };
+    let c = brut();
+    if (c > AVIATOR.seuilHaut) {
+        if (now - aviator.lastHighAt < AVIATOR.delaiHautMs) {
+            let essais = 0;
+            do { c = brut(); essais++; } while (c > AVIATOR.seuilHaut && essais < 500);
+            if (c > AVIATOR.seuilHaut) c = 2.00;
+        } else {
+            aviator.lastHighAt = now;
+        }
+    }
+    return c;
+}
+function aviatorEtatPublic() {
+    return {
+        roundId: aviator.id, phase: aviator.phase, endsAt: aviator.endsAt, startedAt: aviator.startedAt,
+        croissance: AVIATOR.croissance, serverNow: Date.now(), history: aviator.history,
+        crashPoint: aviator.phase === 'crashed' ? aviator.crashPoint : null
+    };
+}
+function aviatorNouvelleManche() {
+    const now = Date.now();
+    aviator.id++;
+    aviator.phase = 'betting';
+    aviator.bets.clear();
+    aviator.crashPoint = aviatorTirerCrash(now);
+    aviator.endsAt = now + AVIATOR.attenteMs;
+    aviator.startedAt = 0;
+    pool.query(`INSERT INTO aviator_rounds (crash_point) VALUES ($1)`, [aviator.crashPoint]).catch(() => {});
+    io.emit('aviator:betting', aviatorEtatPublic());
+    setTimeout(aviatorDecoller, AVIATOR.attenteMs);
+}
+function aviatorDecoller() {
+    aviator.phase = 'flying';
+    aviator.startedAt = Date.now();
+    io.emit('aviator:flight', aviatorEtatPublic());
+    const duree = Math.log(aviator.crashPoint) / AVIATOR.croissance * 1000;
+    setTimeout(aviatorCrash, duree);
+}
+function aviatorCrash() {
+    aviator.phase = 'crashed';
+    aviator.history.unshift(aviator.crashPoint);
+    aviator.history = aviator.history.slice(0, 20);
+    io.emit('aviator:crash', aviatorEtatPublic());
+    setTimeout(aviatorNouvelleManche, AVIATOR.pauseMs);
+}
+async function aviatorInit() {
+    try {
+        const h = await pool.query(`SELECT crash_point, created_at FROM aviator_rounds ORDER BY id DESC LIMIT 20`);
+        aviator.history = h.rows.map(r => Number(r.crash_point));
+        const haut = await pool.query(`SELECT created_at FROM aviator_rounds WHERE crash_point > $1 ORDER BY id DESC LIMIT 1`, [AVIATOR.seuilHaut]);
+        if (haut.rowCount) aviator.lastHighAt = new Date(haut.rows[0].created_at).getTime();
+    } catch (err) { console.error('Aviator init:', err.message); }
+    io.on('connection', s => s.emit('aviator:state', aviatorEtatPublic()));
+    aviatorNouvelleManche();
+    console.log('✈️ Aviator démarré');
+}
+app.post('/api/aviator/miser', async (req, res) => {
+    try {
+        const player = fullGamePlayers.find(p => String(p.id) === String(req.body.token));
+        if (!player) return res.status(404).json({ success: false, error: 'Joueur introuvable' });
+        if (aviator.phase !== 'betting' || Date.now() >= aviator.endsAt)
+            return res.status(409).json({ success: false, error: 'Les mises sont fermées pour cette manche' });
+        const montant = Math.floor(Number(req.body.mise));
+        if (!Number.isFinite(montant) || montant <= 0) return res.status(400).json({ success: false, error: 'Mise invalide' });
+        const cle = String(player.id);
+        if (aviator.bets.has(cle)) return res.status(409).json({ success: false, error: 'Vous avez déjà misé sur cette manche' });
+        const roundId = aviator.id;
+        aviator.bets.set(cle, { pending: true });
+        let wallet;
+        try {
+            await ensureWallet(player);
+            wallet = await spendPoints(player.phone, montant, 'Mise aviator');
+        } catch (err) {
+            aviator.bets.delete(cle);
+            throw err;
+        }
+        if (aviator.id !== roundId || aviator.phase !== 'betting') {
+            /* la manche a décollé pendant le paiement : remboursement */
+            await pool.query(`UPDATE player_wallets SET points = points + $1, total_spent = GREATEST(total_spent - $1, 0) WHERE phone = $2`, [montant, normalizePhone(player.phone)]);
+            await emitWalletUpdate(player.phone);
+            return res.status(409).json({ success: false, error: 'Mises fermées, vos points ont été remboursés' });
+        }
+        aviator.bets.set(cle, { phone: player.phone, mise: montant, cashedOut: false, gain: 0 });
+        await emitWalletUpdate(player.phone);
+        res.json({ success: true, roundId, mise: montant, wallet: { points: Number(wallet.points) } });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+app.post('/api/aviator/retirer', async (req, res) => {
+    try {
+        const player = fullGamePlayers.find(p => String(p.id) === String(req.body.token));
+        if (!player) return res.status(404).json({ success: false, error: 'Joueur introuvable' });
+        const bet = aviator.bets.get(String(player.id));
+        if (!bet || bet.pending || bet.cashedOut) return res.status(400).json({ success: false, error: 'Aucune mise à retirer' });
+        if (aviator.phase !== 'flying') return res.status(409).json({ success: false, error: 'Trop tard : la manche est terminée' });
+        const mult = aviatorMultAt(Date.now() - aviator.startedAt);
+        if (mult >= aviator.crashPoint) return res.status(409).json({ success: false, error: 'Trop tard : l\'avion a déjà crashé' });
+        bet.cashedOut = true;
+        const gain = Math.floor(bet.mise * mult);
+        let wallet;
+        try {
+            wallet = await giveWinningPoints(bet.phone, gain, 'Gain aviator');
+        } catch (err) {
+            bet.cashedOut = false;
+            throw err;
+        }
+        bet.gain = gain;
+        await emitWalletUpdate(bet.phone);
+        res.json({ success: true, gain, multiplicateur: mult, wallet: { points: Number(wallet.points) } });
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+});
+
 /*========================================================PORT========================================================*/
 const PORT = process.env.PORT || 3001;
 (async()=>{
     try {
         await waitForDatabase();
+        await aviatorInit();
+        setInterval(loterieTick, 5000);
+        loterieTick();
         server.listen(PORT,()=>{
             console.log(`✅ Serveur sur http://localhost:${PORT}`);
             if (ADMIN_KEY === 'CHANGE-MOI-ADMIN') console.warn('⚠️ ADMIN_KEY par défaut : définis la variable ADMIN_KEY sur Render !');
