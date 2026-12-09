@@ -14,7 +14,7 @@
 .empty{ color:#8fa5bb; text-align:center; padding:8px 0; }
 </style><script>(function () { const navigation = performance.getEntriesByType('navigation')[0]; // Actualisation
 if (navigation && navigation.type === 'reload') { window.location.replace('/Paris.html'); return; } // Navigation directe vers la page
-if (!document.referrer || !document.referrer.includes('Paris.html')) { window.location.replace('/Paris.html'); }})();</script>
+if (!document.referrer || !/paris\.html/i.test(document.referrer)) { window.location.replace('/Paris.html'); }})();</script>
 </head>
 <body>
 <header class="header">
