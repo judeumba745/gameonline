@@ -1586,7 +1586,7 @@ app.post( '/api/player/from-old-game', (req, res) => {
         }
     });
 });
-app.get('/api/paris/player/search', async (req, res) => {
+app.get('/api/paris/player/search', requireAdmin, async (req, res) => {
     try {
         const phone = normalizePhone(req.query.phone);
         if (!phone) {
@@ -1611,7 +1611,7 @@ app.get('/api/paris/player/search', async (req, res) => {
         });
     }
 });
-app.get('/api/paris/dashboard', async (req, res) => {
+app.get('/api/paris/dashboard', requireAdmin, async (req, res) => {
     try {
         const result = await pool.query(` SELECT phone, player_id, firstname, name, points, total_added, total_spent, total_won, total_paid FROM player_wallets ORDER BY updated_at DESC `);
         const players = result.rows.map(row => {
@@ -1644,7 +1644,7 @@ app.get('/api/paris/dashboard', async (req, res) => {
         });
     }
 });
-app.post('/api/paris/points/add', async (req, res) => {
+app.post('/api/paris/points/add', requireAdmin, async (req, res) => {
     try {
         const {
             playerId, phone, points
@@ -1674,7 +1674,7 @@ app.post('/api/paris/points/add', async (req, res) => {
         });
     }
 });
-app.post('/api/paris/pay', async (req, res) => {
+app.post('/api/paris/pay', requireAdmin, async (req, res) => {
     try {
         const {
             playerId
@@ -1715,30 +1715,96 @@ const activeBets = new Map();
 function genererBetId() {
     return 'bet_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
 }
+/*========================================================
+RÈGLES DES PARIS — décidées UNIQUEMENT par le serveur.
+Le navigateur ne peut plus choisir le résultat ni le multiplicateur.
+Pour changer une règle, modifie seulement cette section.
+========================================================*/
+const PARI_JEUX = ['aviator', 'loterie', 'cheval', 'voiture'];
+const PARI_REGLES = {
+    cheval: { choix: ['cheval1', 'cheval2', 'cheval3', 'cheval4'], multiplicateur: 2 },
+    voiture: { choix: ['voiture1', 'voiture2', 'voiture3', 'voiture4'], multiplicateur: 2 },
+    /* Multiplicateur de la mise selon le nombre de boules trouvées (règles actuelles du jeu) */
+    loterie: { multiplicateurs: { 1: 1, 2: 3, 3: 10, 4: 25, 5: 30 } },
+    /* Le crash est tiré par le serveur (centièmes) ; montée = 0.14 par seconde comme dans aviator.html */
+    aviator: { crashMin: 150, crashMax: 155, vitesse: 0.14 }
+};
+function tirerLoterie() {
+    const numeros = [];
+    while (numeros.length < 5) {
+        const n = crypto.randomInt(1, 91);
+        if (!numeros.includes(n)) numeros.push(n);
+    }
+    return numeros.sort((a, b) => a - b);
+}
+/* Nettoyage des mises jamais réglées (page fermée) : après 2 heures */
+setInterval(() => {
+    const limite = Date.now() - 2 * 60 * 60 * 1000;
+    for (const [id, bet] of activeBets) {
+        if (bet.createdAt < limite) activeBets.delete(id);
+    }
+}, 10 * 60 * 1000);
 app.post('/api/paris/mise', async (req, res) => {
     try {
-        const {
-            token, jeu, mise
-        } = req.body;
+        const { token, jeu, mise, choix, boules } = req.body;
         const player = fullGamePlayers.find( p => String(p.id) === String(token) );
         if (!player) {
             return res.status(404).json({
                 success: false, error: 'Joueur introuvable'
             });
-        } const montant = Math.floor(Number(mise));
+        }
+        const jeuNom = String(jeu || '').toLowerCase();
+        if (!PARI_JEUX.includes(jeuNom)) {
+            return res.status(400).json({
+                success: false, error: 'Jeu de pari non reconnu'
+            });
+        }
+        const montant = Math.floor(Number(mise));
         if (!Number.isFinite(montant) || montant <= 0) {
             return res.status(400).json({
                 success: false, error: 'Mise invalide'
             });
-        } await ensureWallet(player);
-        const wallet = await spendPoints( player.phone, montant, `Mise ${jeu || 'paris'}` );
+        }
+        /* Préparer le pari AVANT de retirer les points */
+        const bet = {
+            phone: player.phone, jeu: jeuNom, mise: montant, resolved: false, createdAt: Date.now()
+        };
+        const extra = {};
+        if (jeuNom === 'cheval' || jeuNom === 'voiture') {
+            const regle = PARI_REGLES[jeuNom];
+            if (!regle.choix.includes(String(choix))) {
+                return res.status(400).json({
+                    success: false, error: 'Choix invalide'
+                });
+            }
+            bet.choix = String(choix);
+            bet.gagnant = regle.choix[crypto.randomInt(0, regle.choix.length)];
+            extra.gagnant = bet.gagnant;
+        } else if (jeuNom === 'loterie') {
+            const choisies = Array.isArray(boules) ? boules.map(Number) : [];
+            const valides = choisies.length >= 1 && choisies.length <= 5
+                && choisies.every(n => Number.isInteger(n) && n >= 1 && n <= 90)
+                && new Set(choisies).size === choisies.length;
+            if (!valides) {
+                return res.status(400).json({
+                    success: false, error: 'Choisissez entre 1 et 5 boules différentes (1 à 90)'
+                });
+            }
+            bet.boules = choisies;
+            bet.tirage = tirerLoterie();
+            extra.tirage = bet.tirage;
+        } else if (jeuNom === 'aviator') {
+            const r = PARI_REGLES.aviator;
+            bet.crashPoint = crypto.randomInt(r.crashMin, r.crashMax + 1) / 100;
+            extra.crashPoint = bet.crashPoint;
+        }
+        await ensureWallet(player);
+        const wallet = await spendPoints( player.phone, montant, `Mise ${jeuNom}` );
         const betId = genererBetId();
-        activeBets.set(betId, {
-            phone: player.phone, jeu: jeu || 'paris', mise: montant, resolved: false, createdAt: Date.now()
-        });
+        activeBets.set(betId, bet);
         await emitWalletUpdate(player.phone);
         res.json({
-            success: true, betId, wallet: {
+            success: true, betId, ...extra, wallet: {
                 points: Number(wallet.points)
             }
         });
@@ -1750,36 +1816,64 @@ app.post('/api/paris/mise', async (req, res) => {
 });
 app.post('/api/paris/resoudre', async (req, res) => {
     try {
-        const {
-            token, betId, gagne, multiplicateur
-        } = req.body;
+        const { token, betId, gagne, multiplicateur } = req.body;
         const player = fullGamePlayers.find( p => String(p.id) === String(token) );
         if (!player) {
             return res.status(404).json({
                 success: false, error: 'Joueur introuvable'
             });
-        } const bet = activeBets.get(betId);
+        }
+        const bet = activeBets.get(betId);
         if (!bet || bet.phone !== player.phone) {
             return res.status(404).json({
                 success: false, error: 'Mise introuvable'
             });
-        } if (bet.resolved) {
+        }
+        if (bet.resolved) {
             return res.status(409).json({
                 success: false, error: 'Cette mise a déjà été réglée'
             });
-        } bet.resolved = true;
-        let wallet = await getWallet(player.phone);
+        }
+        /* Le SERVEUR calcule le gain. gagne / multiplicateur du navigateur ne servent plus
+           (sauf le retrait Aviator, qui est vérifié ci-dessous). */
         let gain = 0;
-        if (gagne) {
-            const mult = Number(multiplicateur) > 0 ? Number(multiplicateur) : 2;
+        let resultat = {};
+        if (bet.jeu === 'cheval' || bet.jeu === 'voiture') {
+            const gagneServeur = bet.choix === bet.gagnant;
+            if (gagneServeur) gain = Math.floor(bet.mise * PARI_REGLES[bet.jeu].multiplicateur);
+            resultat = { gagne: gagneServeur, gagnant: bet.gagnant };
+        } else if (bet.jeu === 'loterie') {
+            const trouvees = bet.boules.filter(n => bet.tirage.includes(n)).length;
+            const mult = PARI_REGLES.loterie.multiplicateurs[trouvees] || 0;
             gain = Math.floor(bet.mise * mult);
-            if (gain > 0) {
-                wallet = await giveWinningPoints( player.phone, gain, `Gain ${bet.jeu}` );
+            resultat = { gagne: trouvees >= 1, matches: trouvees, tirage: bet.tirage };
+        } else if (bet.jeu === 'aviator') {
+            if (gagne) {
+                const mult = Math.floor(Number(multiplicateur) * 100) / 100;
+                const r = PARI_REGLES.aviator;
+                const secondes = (Date.now() - bet.createdAt) / 1000;
+                const maxPossible = 1 + r.vitesse * (secondes + 0.5);
+                if (!Number.isFinite(mult) || mult < 1 || mult > bet.crashPoint || mult > maxPossible) {
+                    /* Retrait impossible : la mise reste ouverte (pas de gain) */
+                    return res.status(400).json({
+                        success: false, error: 'Retrait refusé'
+                    });
+                }
+                gain = Math.floor(bet.mise * mult);
+                resultat = { gagne: true, multiplicateur: mult };
+            } else {
+                resultat = { gagne: false };
             }
-        } await emitWalletUpdate(player.phone);
+        }
+        bet.resolved = true;
+        let wallet = await getWallet(player.phone);
+        if (gain > 0) {
+            wallet = await giveWinningPoints( player.phone, gain, `Gain ${bet.jeu}` );
+        }
+        await emitWalletUpdate(player.phone);
         activeBets.delete(betId);
         res.json({
-            success: true, gain, wallet: {
+            success: true, gain, ...resultat, wallet: {
                 points: Number(wallet.points)
             }
         });
@@ -1967,6 +2061,7 @@ const PORT = process.env.PORT || 3001;
         await waitForDatabase();
         server.listen(PORT,()=>{
             console.log(`✅ Serveur sur http://localhost:${PORT}`);
+            if (ADMIN_KEY === 'CHANGE-MOI-ADMIN') console.warn('⚠️ ADMIN_KEY par défaut : définis la variable ADMIN_KEY sur Render !');
             console.log('✅ PostgreSQL prêt et état restauré');
             console.log('Heure serveur Kinshasa:',new Date().toLocaleString('fr-FR',{timeZone:'Africa/Kinshasa'}));
         });
@@ -1975,6 +2070,5 @@ const PORT = process.env.PORT || 3001;
         process.exit(1);
     }
 })();
-
 
 
