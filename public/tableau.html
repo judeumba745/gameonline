@@ -1,0 +1,818 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Tableau</title><style>body { background: #000; color: #fff; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;}.top-nav { background: #0a0a0a; border-bottom: 2px solid #00ff66; position: sticky; top: 0; z-index: 100;}.nav-icons { display: flex; justify-content: space-around;}.nav-item { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; cursor: pointer;}.nav-item:hover,.nav-item.active { background: #1a1a1a; color: #00ff66;}.nav-item.active { border-bottom: 3px solid #00ff66;}.nav-item svg { width: 22px; height: 22px; fill: currentColor;}.nav-item span { font-size: 12px; font-weight: 600;}.badge { display: none;}.content { padding: 16px;}.tab-content { display: none;}.tab-content.active { display: block;}.card { background: #121212; border: 1px solid #1f1f1f; border-radius: 10px; padding: 14px; margin-bottom: 12px;}.btn { background: #00ff66; color: #000; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; margin-top: 8px; cursor: pointer;}.error { color: #ff3040; text-align: center; padding: 20px;}.game-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px;}.game-card { background: #1a1a1a; border: 1px solid #00ff66; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600;}.game-card:hover { background: #00ff66; color: #000;}.game-badge { font-size: 11px; background: #1a1a1a; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; color: #00ff66;}#logout-btn { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 300px; background: #ff3040; color: #fff; border: none; border-radius: 8px; padding: 12px; font-weight: bold; cursor: pointer; z-index: 1000;}#pointsJoueur { position: fixed; right: 20px; bottom: 20px; background: #121212; border: 1px solid #00ff66; color: #00ff66; padding: 10px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; z-index: 9999;}/*========================================================ACHETER DES POINTS========================================================*/#acheterPointsBtn { position: fixed; right: 20px; bottom: 75px; background: #00ff66; color: #000; border: none; border-radius: 10px; padding: 11px 16px; font-weight: bold; cursor: pointer; z-index: 9999; box-shadow: 0 0 12px rgba(0,255,102,0.35);}#acheterPointsBtn:hover { background: #00cc55;}/*========================================================FENÊTRE ACHAT POINTS========================================================*/#achatPointsModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 20000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;}.achat-box { width: 100%; max-width: 390px; background: #121212; border: 1px solid #00ff66; border-radius: 14px; padding: 20px; box-sizing: border-box; text-align: center; box-shadow: 0 0 25px rgba(0,255,102,0.2);}.achat-box h2 { color: #00ff66; margin-top: 0; margin-bottom: 12px;}.achat-info { color: #bbb; font-size: 13px; line-height: 1.5;}.achat-method { background: #1a1a1a; border-radius: 10px; padding: 14px; margin: 10px 0; text-align: left; border: 1px solid #292929;}.achat-method strong { display: block; color: #00ff66; margin-bottom: 6px;}.achat-numero { font-size: 18px; font-weight: bold; letter-spacing: 1px; color: #fff;}.achat-close { background: #ff3040; color: #fff; border: none; border-radius: 8px; padding: 11px; width: 100%; margin-top: 10px; font-weight: bold; cursor: pointer;}.achat-close:hover { background: #d92635;}</style><style>
+#barreBoutons{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;justify-content:center;align-items:flex-end;gap:8px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(0,0,0,.95) 55%,rgba(0,0,0,0));pointer-events:none;box-sizing:border-box}
+#barreBoutons>*{pointer-events:auto}
+#barreBoutons button,#barreBoutons #pointsJoueur{position:static;transform:none;left:auto;right:auto;bottom:auto;width:54px;height:54px;max-width:none;margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;box-sizing:border-box;cursor:pointer;font-weight:bold;flex:0 0 auto;z-index:auto;font-family:inherit}
+#barreBoutons .bb-i{font-size:20px}
+#barreBoutons .bb-l{font-size:8px}
+#barreBoutons #btnSon{background:#121212;border:2px solid #00ff66;color:#00ff66}
+#barreBoutons #acheterPointsBtn{background:#00ff66;color:#000;border:none;box-shadow:0 0 12px rgba(0,255,102,.35)}
+#barreBoutons #btnMesParis{width:70px;height:70px;background:#e51d2b;color:#fff;border:2px solid #fff;box-shadow:0 0 14px rgba(229,29,43,.7)}
+#barreBoutons #btnMesParis .bb-i{font-size:26px}
+#barreBoutons #btnMesParis .bb-l{font-size:10px}
+#barreBoutons #pointsJoueur{width:60px;height:60px;background:#121212;border:2px solid #00ff66;color:#00ff66;font-size:10px;text-align:center;overflow:hidden}
+#barreBoutons #logout-btn{background:#ff3040;color:#fff;border:none}
+#mesParisModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:16000;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#mesParisModal.open{display:flex}
+.mp-box{background:#0d1a12;border:1px solid #00ff66;border-radius:12px;padding:14px;width:100%;max-width:420px;max-height:85vh;overflow-y:auto;box-sizing:border-box}
+</style></head><body><script id="sons-jeu">
+(function(){
+  var DIR='/audio/';
+  var F={salle:'01_salle_de_jeu_2min30.mp3',decollage:'02_aviator_decollage_victoire.mp3',crash:'03_aviator_crash.mp3',auto:'04_course_automobile_arrivee_1er.mp3',chevaux:'05_course_chevaux_arrivee_1er.mp3',victoire:'06_grande_victoire_applaudissement.mp3',defaite:'07_defaite_suspense.mp3'};
+  var KEY='sonActif', A={}, veutMusique=false, enEffet=null;
+  function actif(){ try{ return localStorage.getItem(KEY)!=='0'; }catch(e){ return true; } }
+  function audio(n){ if(!A[n]){ var a=new Audio(DIR+F[n]); a.preload='auto'; A[n]=a; } return A[n]; }
+  function stopEffets(){
+    Object.keys(A).forEach(function(n){ if(n==='salle') return; var a=A[n]; a.onended=null; try{ a.pause(); a.currentTime=0; }catch(e){} });
+    enEffet=null;
+  }
+  function lireMusique(){
+    if(!veutMusique||!actif()||enEffet) return;
+    var m=audio('salle'); m.loop=true; m.volume=0.6;
+    if(!m._pret){
+      m._pret=true;
+      try{ var t=parseFloat(sessionStorage.getItem('sonSalleT')); if(t>0) m.addEventListener('loadedmetadata',function(){ try{ if(t<m.duration-1) m.currentTime=t; }catch(e){} },{once:true}); }catch(e){}
+    }
+    var p=m.play(); if(p&&p.catch) p.catch(function(){});
+  }
+  function jouer(n,suite){
+    if(!actif()||!F[n]) return;
+    stopEffets();
+    if(A.salle&&!A.salle.paused) A.salle.pause();
+    var a=audio(n); a.muted=false; a.volume=1;
+    try{ a.currentTime=0; }catch(e){}
+    enEffet=n;
+    a.onended=function(){ a.onended=null; enEffet=null; if(suite) suite(); else lireMusique(); };
+    var p=a.play(); if(p&&p.catch) p.catch(function(){ enEffet=null; lireMusique(); });
+  }
+  function debloquer(){
+    Object.keys(A).forEach(function(n){
+      var a=A[n]; if(n==='salle'||a._ok||enEffet) return;
+      a._ok=true; a.muted=true;
+      var p=a.play();
+      if(p&&p.then) p.then(function(){ if(enEffet!==n){ a.pause(); try{ a.currentTime=0; }catch(e){} } a.muted=false; }).catch(function(){ a.muted=false; a._ok=false; });
+      else a.muted=false;
+    });
+  }
+  function basculer(){
+    var on=!actif();
+    try{ localStorage.setItem(KEY,on?'1':'0'); }catch(e){}
+    if(on){ lireMusique(); } else { stopEffets(); if(A.salle) A.salle.pause(); }
+    document.dispatchEvent(new Event('sonchange'));
+    return on;
+  }
+  ['click','touchstart','keydown'].forEach(function(ev){
+    document.addEventListener(ev,function(){
+      if(veutMusique&&actif()&&(!A.salle||A.salle.paused)) lireMusique();
+      debloquer();
+    },{passive:true});
+  });
+  window.addEventListener('pagehide',function(){
+    try{ if(A.salle&&A.salle.currentTime>0) sessionStorage.setItem('sonSalleT',String(A.salle.currentTime)); }catch(e){}
+  });
+  window.Sons={
+    actif:actif, jouer:jouer, basculer:basculer,
+    musique:function(){ veutMusique=true; lireMusique(); },
+    precharger:function(l){ (l||[]).forEach(function(n){ if(F[n]) audio(n); }); }
+  };
+})();
+</script><!--========================================================NAVIGATION========================================================--><div class="go-header"><div class="go-logo"><span class="go-k">K</span><div><div class="go-brand">GAME<b>ONLINE</b></div><div class="go-sub">Paris &amp; Jeux en Direct</div></div></div><div class="go-hr"><button type="button" id="goInstall" class="go-install" aria-label="Télécharger l'application" title="Télécharger l'application"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button><button type="button" id="goBell" class="go-bell" aria-label="Notifications"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="goBellBadge" class="go-badge" style="display:none">0</span></button><button type="button" id="goProfilBtn" class="go-prof" aria-label="Profil"><img id="goProfImg" alt="" style="display:none"><svg id="goProfIco" viewBox="0 0 24 24" width="30" height="30" fill="#04120a"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></button></div></div>
+<div class="top-nav"> <div class="nav-icons"> <!-- PROGRAMME --> <div class="nav-item active" onclick="showTab('programme', this)" > <svg viewBox="0 0 24 24"> <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm0 16H5V8h14v11z"/> </svg> <span>Programme</span> </div> <!-- LIVE --> <div class="nav-item" onclick="showTab('live', this)" > <svg viewBox="0 0 24 24"> <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/> </svg> <span>Live</span> </div> <!-- IA --> <div class="nav-item" onclick="showTab('ia', this)" > <svg viewBox="0 0 24 24"> <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39-1.29.79-3.07.96-4.1.39z"/> </svg> <span>IA</span> </div> <!-- TOURNOI --> <div class="nav-item" onclick="location.href='/tournoi.html'" > <svg viewBox="0 0 24 24"> <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/> </svg> <span>Tournoi</span> </div> <!-- PARIS --> <div class="nav-item" onclick="ouvrirParis()" > <svg viewBox="0 0 24 24"> <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/> </svg> <span>Paris</span> </div> </div></div><!--========================================================DECONNEXION========================================================--><!--========================================================CONTENU========================================================--><div id="barreBoutons">
+<button id="btnSon" type="button" onclick="basculerSon()" aria-label="Son"><span class="bb-i" id="btnSonIcone">🔊</span><span class="bb-l" id="btnSonLabel">Son</span></button>
+<button id="acheterPointsBtn" onclick="ouvrirAchatPoints()" aria-label="Acheter des points"><span class="bb-i">💰</span><span class="bb-l">Acheter</span></button>
+<button id="btnMesParis" type="button" onclick="ouvrirMesParis()" aria-label="Voir mes paris"><span class="bb-i">🎫</span><span class="bb-l">Mes paris</span></button>
+<div id="pointsJoueur"> 0 pts</div>
+<button id="logout-btn" onclick="logout()" aria-label="Déconnexion"><span class="bb-i">🚪</span><span class="bb-l">Déconnexion</span></button>
+</div>
+<div id="mesParisModal" onclick="if(event.target===this)fermerMesParis()"><div class="mp-box"><button class="pr-x" type="button" onclick="fermerMesParis()">✕</button><h3 class="pr-h" style="margin-top:0">🎫 Mes paris</h3><div id="prMesParis">Chargement...</div></div></div>
+<div class="content"> <!-- PROGRAMME --> <div id="tab-programme" class="tab-content active" > <div id="goBanner" class="go-banner"><div class="go-slides" id="goSlides"></div><div class="go-default" id="goDefault"><div class="go-bt">PARIEZ MALIN<br><em>GAGNEZ PLUS !</em></div><div class="go-bs">Avec GameOnline</div></div><button type="button" class="go-voir" id="goVoir">&#9654; Voir les matchs</button><div class="go-dots" id="goDots"></div></div> <div id="tournoi-programme"></div> <div class="pr-jour">⚽ Matchs du jour • cotes 1 / X / 2</div><div id="liste-programme"> Chargement... </div> </div> <!-- LIVE --> <div id="tab-live" class="tab-content" ><div class="pr-jour">🔴 Scores en direct • LiveScore</div><div id="liste-live">Chargement...</div></div> <!-- IA --> <div id="tab-ia" class="tab-content"><div class="pr-jour">🤖 Entraîne-toi contre l'IA</div><div class="go-ia-grid"><button type="button" class="go-ia-card" onclick="playVsAI('dame')"><span class="ic">♟️</span><b>Dame</b><small>Jouer contre l'IA</small></button><button type="button" class="go-ia-card" onclick="playVsAI('echecs')"><span class="ic">♞</span><b>Échecs</b><small>Jouer contre l'IA</small></button><button type="button" class="go-ia-card" onclick="playVsAI('morpion')"><span class="ic">❌⭕</span><b>Morpion</b><small>Jouer contre l'IA</small></button><button type="button" class="go-ia-card" onclick="playVsAI('puissance4')"><span class="ic">🔵</span><b>Puissance 4</b><small>Jouer contre l'IA</small></button></div></div> <!-- TOURNOI --> <div id="tab-tournoi" class="tab-content" > <a class="go-cta" href="/tournoi.html">🏆 S'inscrire / Mes matchs</a><div class="pr-jour">🏅 Classement du tournoi</div> <div id="liste-tournoi"> Chargement... </div> </div></div><!--========================================================ACHETER DES POINTS========================================================--><!--========================================================FENÊTRE ACHAT POINTS========================================================--><div id="achatPointsModal" onclick="fermerAchatPoints(event)"> <div class="achat-box"> <h2> 💰 Acheter des points </h2> <p class="achat-info"> Pour acheter des points, effectuez votre paiement manuellement avec Orange Money ou Airtel Money. </p> <div class="achat-method"> <strong> 🟠 Orange Money </strong> <div class="achat-numero"> +243 891041916 </div> </div> <div class="achat-method"> <strong> 🔴 Airtel Money </strong> <div class="achat-numero"> +243 976926801 </div> </div> <p class="achat-info"> Après le paiement, envoyez la preuve de paiement ainsi que votre nom ou identifiant de joueur afin que les points puissent être ajoutés à votre compte. </p> <button class="achat-close" onclick="fermerAchatPoints()" > Fermer </button> </div></div><!--========================================================JAVASCRIPT========================================================--><script>const token = localStorage.getItem('gameonline_token');/*========================================================CHARGEMENT========================================================*/loadData();/*========================================================CHARGEMENT DES POINTS========================================================*/async function chargerPoints() { try { const token = localStorage.getItem( 'gameonline_token' ); if (!token) { document.getElementById( 'pointsJoueur' ).textContent = '0 pts'; return; } const response = await fetch( `/api/player/balance?token=${encodeURIComponent(token)}`, { method: 'GET', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } } ); if (!response.ok) { throw new Error( 'Impossible de récupérer les points' ); } const data = await response.json(); /* On accepte plusieurs noms possibles selon la réponse de ton serveur. */ const points = data.points ?? data.balance ?? data.solde ?? data.player?.points ?? data.player?.balance ?? 0; document.getElementById( 'pointsJoueur' ).textContent = `${Number(points).toLocaleString('fr-FR')} pts`; } catch (error) { console.error( 'Erreur chargement points:', error ); document.getElementById( 'pointsJoueur' ).textContent = '0 pts'; }}/* Chargement immédiat des points*/chargerPoints();/*========================================================ONGLETS========================================================*/function showTab( tab, element) { document .querySelectorAll('.nav-item') .forEach(el => { el.classList.remove( 'active' ); }); document .querySelectorAll('.tab-content') .forEach(el => { el.classList.remove( 'active' ); }); element.classList.add( 'active' ); const tabElement = document.getElementById( 'tab-' + tab ); if (tabElement) { tabElement.classList.add( 'active' ); }}/*========================================================PARIS========================================================*/function ouvrirParis() { window.location.href = '/paris.html';}/*========================================================CHARGEMENT========================================================*/async function loadData() { try { const res2 = await fetch( '/api/tournament/ranking' ); if (res2.ok) { const data2 = await res2.json(); renderTournoi( data2.ranking ); } else { document.getElementById( 'liste-tournoi' ).innerHTML = '<div class="error">Erreur API tournoi</div>'; } } catch (e) { document.getElementById( 'liste-tournoi' ).innerHTML = '<div class="error">Serveur injoignable</div>'; }}/*========================================================PROGRAMME========================================================*//*========================================================TOURNOI========================================================*/function renderTournoi( ranking) { const div = document.getElementById( 'liste-tournoi' ); if ( !ranking || ranking.length === 0 ) { div.innerHTML = '<div class="card">Aucun joueur</div>'; return; } let html = ''; ranking .slice(0, 10) .forEach(p => { html += ` <div class="card"> <div style=" display:flex; justify-content:space-between; " > <span> ${p.rank}. ${p.firstname} ${p.name} </span> <span> ${p.wins}V - ${p.losses}D </span> </div> <div style=" font-size:12px; color:${ p.eliminated ? '#ff3040' : '#00ff66' }; " > ${p.status} </div> </div> `; }); div.innerHTML = html;}/*========================================================ENTRER MATCH========================================================*/function enterMatch( matchId, gameType) { let page = 'jeu.html'; if ( gameType === 'morpion' ) { page = 'jeu2.html'; } if ( gameType === 'puissance4' ) { page = 'puissance4.html'; } if ( gameType === 'echecs' ) { page = 'echecs.html'; } location.href = `/${page}?matchId=${matchId}&token=${token || ''}`;}/*========================================================JEU CONTRE IA========================================================*/function playVsAI( game) { let page = 'jeu.html'; if ( game === 'morpion' ) { page = 'jeu2.html'; } if ( game === 'puissance4' ) { page = 'puissance4.html'; } if ( game === 'echecs' ) { page = 'echecs.html'; } location.href = `/${page}?mode=ia&game=${game}&token=${token || ''}`;}/*========================================================DECONNEXION========================================================*/function logout() { localStorage.removeItem( 'gameonline_token' ); window.location.href = '/index.html';}/*========================================================ACHETER DES POINTS========================================================*/function ouvrirAchatPoints() { const modal = document.getElementById( 'achatPointsModal' ); if (modal) { modal.style.display = 'flex'; }}function fermerAchatPoints( event) { /* Si on clique sur le contenu de la fenêtre, on ne ferme pas. */ if ( event && event.target.id !== 'achatPointsModal' ) { return; } const modal = document.getElementById( 'achatPointsModal' ); if (modal) { modal.style.display = 'none'; }}</script><!--========================================================POINTS JOUEUR========================================================--><style>
+.content{padding-bottom:150px}
+.pr-jour{color:#888;font-size:12px;margin:0 0 10px;text-align:center}
+.pr-league{color:#00ff66;font-size:11px;font-weight:700;margin-bottom:4px}
+.pr-time{color:#888;font-size:12px;float:right}
+.pr-teams{font-weight:700;margin:6px 0 10px;font-size:15px}
+.pr-odds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pr-odd{background:#1a1a1a;border:1px solid #2a2a2a;color:#fff;border-radius:8px;padding:8px 4px;cursor:pointer;font-size:12px;text-align:center}
+.pr-odd b{display:block;color:#00ff66;font-size:15px;margin-top:2px}
+.pr-odd.sel{background:#00ff66;color:#000;border-color:#00ff66}
+.pr-odd.sel b{color:#000}
+.pr-odd:disabled{opacity:.35;cursor:not-allowed}
+.pr-slip{background:#0d1a12;border:1px solid #00ff66;border-radius:10px;padding:12px;width:100%;max-width:420px;max-height:85vh;overflow-y:auto;box-sizing:border-box}
+#prModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:15000;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#prModal.open{display:flex}
+.pr-x{float:right;background:none;border:none;color:#ff3040;font-size:18px;cursor:pointer}
+#prBulle{display:none;position:fixed;left:10px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;background:#e51d2b;color:#fff;border:2px solid #fff;z-index:9998;cursor:pointer;box-shadow:0 0 14px rgba(229,29,43,.7);flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:0}
+#prBulle.show{display:flex}
+#prBulle b{font-size:22px}
+#prBulle span{font-size:11px;font-weight:700}
+#prToast{display:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#00ff66;color:#000;font-weight:700;font-size:13px;padding:10px 16px;border-radius:10px;z-index:30000;max-width:90%;text-align:center}
+#prToast.show{display:block}
+.pr-slip h4{margin:0 0 8px;color:#00ff66;font-size:14px}
+.pr-sel{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid #1f1f1f}
+.pr-sel button{background:none;border:none;color:#ff3040;cursor:pointer;font-size:14px}
+.pr-row{display:flex;justify-content:space-between;font-size:13px;margin:6px 0}
+.pr-row strong{color:#00ff66}
+.pr-slip input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #333;background:#000;color:#fff;font-size:15px;margin-top:6px}
+.pr-msg{font-size:13px;margin-top:6px;min-height:16px;color:#ff6464}
+.pr-msg.ok{color:#00ff66}
+.pr-h{margin:18px 0 8px;font-size:15px}
+.pr-ticket{font-size:12px}
+.pr-st{font-weight:700;font-size:11px;padding:2px 7px;border-radius:5px;float:right}
+.pr-st.pending{background:#333;color:#ddd}.pr-st.won{background:#00ff66;color:#000}.pr-st.lost{background:#ff3040;color:#fff}
+.pr-line{display:flex;justify-content:space-between;padding:3px 0;color:#bbb}
+.pr-line.won{color:#00ff66}.pr-line.lost{color:#ff6464}
+</style>
+<script>
+(function(){
+  var TZ='Africa/Kinshasa', choix={}, matchs=[], envoi=false;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function heure(d){return new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:TZ});}
+  function fc(n){return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function ini(s){var w=String(s||'?').trim().split(/\s+/);return esc(((w[0]||'?').charAt(0)+(w[1]?w[1].charAt(0):'')).toUpperCase());}
+  function nomChoix(m,p){return p==='1'?m.home:p==='2'?m.away:'Match nul';}
+
+  function dessiner(){
+    var div=document.getElementById('liste-programme');
+    var tete='';
+    if(!matchs.length){div.innerHTML=tete+'<div class="card">Aucun match aujourd\'hui. Revenez demain !</div>'+blocMesParis();dessinerSlip();chargerMesParis();return;}
+    var h=tete, ligue=null;
+    matchs.forEach(function(m){
+      var ferme=m.started||m.status!=='open';
+      var o=function(p,l){
+        var cote=m.odds[p]; if(cote==null) return '<button class="pr-odd" disabled>'+l+'<b>-</b></button>';
+        var s=choix[m.id]===p?' sel':'';
+        return '<button class="pr-odd'+s+'" '+(ferme?'disabled ':'')+'onclick="prChoisir(\''+esc(m.id).replace(/'/g,'')+'\',\''+p+'\')">'+l+'<b>'+fc(cote)+'</b></button>';
+      };
+      var enCours=m.started&&m.status!=='finished';
+      h+='<div class="go-match"><div class="go-ml"><span class="go-ball">⚽</span><span class="go-league">'+esc(m.league||'Football')+'</span><span class="go-st'+(enCours?' live':'')+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+(m.status==='finished'?'Terminé '+esc(m.score||''):(m.started?'En cours':heure(m.kickoff)))+'</span></div>'
+        +'<div class="go-teams"><span class="go-t"><i class="go-av">'+ini(m.home)+'</i><span class="go-tn">'+esc(m.home)+'</span></span><span class="go-vs">VS</span><span class="go-t"><i class="go-av">'+ini(m.away)+'</i><span class="go-tn">'+esc(m.away)+'</span></span></div>'
+        +'<div class="pr-odds">'+o('1','1')+o('X','X')+o('2','2')+'</div></div>';
+    });
+    div.innerHTML=h+blocMesParis();
+    dessinerSlip(); chargerMesParis();
+  }
+  function blocMesParis(){return '';}
+
+  var nbChoix=0;
+  function majBulle(n){
+    if(typeof n==='number') nbChoix=n;
+    var bl=document.getElementById('prBulle'); if(!bl) return;
+    var tabOk=document.getElementById('tab-programme')&&document.getElementById('tab-programme').classList.contains('active');
+    document.getElementById('prBulleN').textContent=nbChoix;
+    bl.classList.toggle('show',nbChoix>0&&!!tabOk);
+  }
+  window.prOuvrir=function(){ if(nbChoix>0) document.getElementById('prModal').classList.add('open'); };
+  window.prFermer=function(){ var m=document.getElementById('prModal'); if(m) m.classList.remove('open'); };
+  function toast(t){
+    var e=document.getElementById('prToast'); if(!e) return;
+    e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove('show');},4500);
+  }
+  function dessinerSlip(){
+    var el=document.getElementById('prSlip'); if(!el) return;
+    var ids=Object.keys(choix).filter(function(id){return matchs.some(function(m){return m.id===id;});});
+    Object.keys(choix).forEach(function(id){ if(ids.indexOf(id)<0) delete choix[id]; });
+    majBulle(ids.length);
+    if(!ids.length){ window.prFermer(); el.innerHTML=''; return; }
+    var cote=1,h='<h4>🎫 Mes matchs choisis ('+ids.length+') <button class="pr-x" onclick="prFermer()">✕</button></h4>';
+    ids.forEach(function(id){
+      var m=matchs.find(function(x){return x.id===id;}), p=choix[id], c=m.odds[p]; cote*=c;
+      h+='<div class="pr-sel"><span>'+esc(m.home)+' - '+esc(m.away)+'<br><span style="color:#00ff66">'+esc(nomChoix(m,p))+'</span></span><span>'+fc(c)+' <button onclick="prRetirer(\''+esc(id).replace(/'/g,'')+'\')">✕</button></span></div>';
+    });
+    cote=Math.round(cote*100)/100;
+    var v=(document.getElementById('prMise')||{}).value||'';
+    h+='<div class="pr-row"><span>Cote totale</span><strong>'+fc(cote)+'</strong></div>'
+     +'<input type="number" id="prMise" min="300" max="100000" inputmode="numeric" placeholder="Mise : 300 à 100 000 pts" value="'+esc(v)+'" oninput="prGain()">'
+     +'<div class="pr-row"><span>Gain possible</span><strong id="prGain">0 pts</strong></div>'
+     +'<button class="btn" onclick="prParier()">Parier</button><div class="pr-msg" id="prMsg"></div>';
+    el.innerHTML=h; el.dataset.cote=cote; window.prGain();
+  }
+  window.prGain=function(){
+    var el=document.getElementById('prSlip'),g=document.getElementById('prGain'); if(!el||!g) return;
+    var mise=Math.floor(Number((document.getElementById('prMise')||{}).value))||0;
+    g.textContent=Math.floor(mise*Number(el.dataset.cote||1)).toLocaleString('fr-FR')+' pts';
+  };
+  window.prChoisir=function(id,p){ if(choix[id]===p) delete choix[id]; else choix[id]=p; dessiner(); };
+  window.prRetirer=function(id){ delete choix[id]; dessiner(); };
+  function msg(t,ok){var e=document.getElementById('prMsg'); if(e){e.textContent=t||'';e.className='pr-msg'+(ok?' ok':'');}}
+
+  window.prParier=async function(){
+    if(envoi) return;
+    var tk=localStorage.getItem('gameonline_token');
+    if(!tk){msg('Session invalide, reconnectez-vous.');return;}
+    var mise=Math.floor(Number(document.getElementById('prMise').value));
+    if(!(mise>=300&&mise<=100000)){msg('La mise doit être entre 300 et 100 000 pts.');return;}
+    var sel=Object.keys(choix).map(function(id){return {matchId:id,pick:choix[id]};});
+    if(!navigator.onLine){
+      /* hors connexion : le pari est gardé sur le téléphone et envoyé automatiquement dès que le réseau revient */
+      garderHorsLigne(mise,sel);
+      return;
+    }
+    envoi=true; msg('Envoi...');
+    try{
+      var r=await fetch('/api/foot/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk,stake:mise,selections:sel})});
+      var d=await r.json();
+      if(!d.success){msg(d.error||'Pari refusé.');}
+      else{ choix={}; dessiner(); toast('✅ Pari enregistré ! Gain possible : '+d.potentialWin.toLocaleString('fr-FR')+' pts'); if(typeof chargerPoints==='function') chargerPoints(); }
+    }catch(e){ garderHorsLigne(mise,sel); }
+    envoi=false;
+  };
+
+  /* ----- paris faits sans connexion ----- */
+  function garderHorsLigne(mise,sel){
+    var f=fileAttente();
+    f.push({id:'q'+Date.now(),stake:mise,selections:sel,noms:sel.map(function(x){var m=matchs.find(function(y){return y.id===x.matchId;});return m?(m.home+' - '+m.away+' ('+nomChoix(m,x.pick)+')'):x.matchId;}),date:Date.now()});
+    ecrireFile(f);
+    choix={}; dessiner(); toast('📴 Pari gardé : il sera envoyé dès que vous serez connecté.'); chargerMesParis();
+  }
+  var CLE_FILE='go_paris_en_attente', envoiFile=false;
+  function fileAttente(){ try{ var f=JSON.parse(localStorage.getItem(CLE_FILE)||'[]'); return Array.isArray(f)?f:[]; }catch(e){ return []; } }
+  function ecrireFile(f){ try{ localStorage.setItem(CLE_FILE,JSON.stringify(f)); }catch(e){} }
+  function ticketsAttente(f){
+    return f.map(function(q){
+      return '<div class="card pr-ticket"><span class="pr-st pending">📴 En attente d\'envoi</span>'
+        +'<div><b>Mise '+Number(q.stake).toLocaleString('fr-FR')+' pts</b></div>'
+        +'<div style="margin:6px 0">'+(q.noms||[]).map(function(n){return '<div class="pr-line"><span>'+esc(n)+'</span></div>';}).join('')+'</div>'
+        +'<div style="font-size:12px;color:#ffb800">Sera envoyé automatiquement dès la connexion.</div></div>';
+    }).join('');
+  }
+  async function envoyerFile(){
+    if(envoiFile||!navigator.onLine) return;
+    var tk=localStorage.getItem('gameonline_token'); if(!tk) return;
+    var f=fileAttente(); if(!f.length) return;
+    envoiFile=true;
+    try{
+      var reste=[];
+      for(var i=0;i<f.length;i++){
+        var q=f[i];
+        try{
+          var r=await fetch('/api/foot/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk,stake:q.stake,selections:q.selections})});
+          var d=await r.json();
+          if(d&&d.success) toast('✅ Pari envoyé ! Gain possible : '+Number(d.potentialWin).toLocaleString('fr-FR')+' pts');
+          else if(d&&d.offline) reste.push(q);
+          else toast('❌ Pari hors connexion refusé : '+((d&&d.error)||'erreur'));
+        }catch(e){ reste.push(q); }
+      }
+      ecrireFile(reste);
+      if(typeof chargerPoints==='function') chargerPoints();
+      chargerMesParis();
+    }finally{ envoiFile=false; }
+  }
+  window.addEventListener('online',envoyerFile);
+  document.addEventListener('go-reconnecte',function(){ envoyerFile(); chargerProgramme(); });
+  setInterval(envoyerFile,30000);
+  setTimeout(envoyerFile,1500);
+
+  function sonsParis(slips){
+    try{
+      var k='foot_statuts', vu={}, nv={}, gagne=false, perdu=false;
+      try{ vu=JSON.parse(localStorage.getItem(k)||'{}')||{}; }catch(e){ vu={}; }
+      slips.forEach(function(s){
+        var id=s.id||s._id||s.slipId||s.betId; if(id==null) return; id=String(id);
+        if(vu[id]==='pending'&&s.status==='won') gagne=true;
+        else if(vu[id]==='pending'&&s.status==='lost') perdu=true;
+        nv[id]=s.status;
+      });
+      localStorage.setItem(k,JSON.stringify(nv));
+      if(window.Sons){ if(gagne) Sons.jouer('victoire'); else if(perdu) Sons.jouer('defaite'); }
+    }catch(e){}
+  }
+  async function chargerMesParis(){
+    var el=document.getElementById('prMesParis'); if(!el) return;
+    var tk=localStorage.getItem('gameonline_token'); if(!tk){el.textContent='';return;}
+    try{
+      var r=await fetch('/api/foot/my?token='+encodeURIComponent(tk)); var d=await r.json();
+      if(!d.success||!d.slips.length){var a0=fileAttente();el.innerHTML=a0.length?ticketsAttente(a0):'<div class="card" style="font-size:13px;color:#888">'+(d.offline?'Hors connexion : paris indisponibles.':'Aucun pari pour le moment.')+'</div>';return;}
+      var lib={pending:'En attente',won:'Gagné',lost:'Perdu'};
+      sonsParis(d.slips);
+      /* un pari dont tous les matchs sont terminés disparaît de la liste (le son/la notification du résultat est déjà géré au-dessus) */
+      var enCours=d.slips.filter(function(s){
+        return !s.items.length || s.items.some(function(i){return i.status==='pending';});
+      });
+      var attente=fileAttente();
+      if(!enCours.length&&!attente.length){el.innerHTML='<div class="card" style="font-size:13px;color:#888">Aucun pari en cours.</div>';return;}
+      el.innerHTML=ticketsAttente(attente)+enCours.map(function(s){
+        return '<div class="card pr-ticket"><span class="pr-st '+s.status+'">'+(lib[s.status]||s.status)+'</span>'
+          +'<div><b>Mise '+s.stake.toLocaleString('fr-FR')+' pts</b> • cote '+fc(s.totalOdds)+'</div>'
+          +'<div style="margin:6px 0">'+s.items.map(function(i){
+              var pk=i.pick==='1'?i.home:i.pick==='2'?i.away:'Nul';
+              return '<div class="pr-line '+(i.status==='won'?'won':i.status==='lost'?'lost':'')+'"><span>'+esc(i.home)+' - '+esc(i.away)+' ('+esc(pk)+')'+(i.score?' • '+esc(i.score):'')+'</span><span>'+fc(i.odd)+'</span></div>';
+            }).join('')+'</div>'
+          +'<div>'+(s.status==='won'?'🎉 Gain : <b style="color:#00ff66">'+s.payout.toLocaleString('fr-FR')+' pts</b>':s.status==='lost'?'Pari perdu':'Gain possible : <b style="color:#00ff66">'+s.potentialWin.toLocaleString('fr-FR')+' pts</b>')+'</div></div>';
+      }).join('');
+    }catch(e){el.textContent='Impossible de charger vos paris.';}
+  }
+
+  async function chargerProgramme(){
+    var div=document.getElementById('liste-programme');
+    try{
+      var r=await fetch('/api/foot/matches'); var d=await r.json();
+      if(!d.success) throw new Error();
+      matchs=d.matches; dessiner();
+    }catch(e){ if(!matchs.length) div.innerHTML='<div class="error">Impossible de charger les matchs du jour</div>'; }
+  }
+  window.prChargerMesParis=chargerMesParis;
+  chargerProgramme();
+  var mm=document.createElement('div'); mm.id='prModal'; mm.innerHTML='<div class="pr-slip" id="prSlip"></div>';
+  mm.addEventListener('click',function(ev){ if(ev.target===mm) window.prFermer(); }); document.body.appendChild(mm);
+  var bb=document.createElement('button'); bb.id='prBulle'; bb.type='button'; bb.innerHTML='<b id="prBulleN">0</b><span>Parié</span>';
+  bb.addEventListener('click',window.prOuvrir); document.body.appendChild(bb);
+  var tt=document.createElement('div'); tt.id='prToast'; document.body.appendChild(tt);
+  var ancienShow=window.showTab; window.showTab=function(t,el){ ancienShow(t,el); majBulle(); };
+  setInterval(function(){ var m=document.getElementById('prModal'); if(!m||!m.classList.contains('open')) chargerProgramme(); },120000);
+})();
+</script>
+<style>
+.lv-league{color:#00ff66;font-size:12px;font-weight:700;margin:14px 0 6px}
+.lv-row{display:flex;align-items:center;gap:8px;background:#111;border:1px solid #222;border-radius:10px;padding:10px;margin-bottom:6px;font-size:14px}
+.lv-team{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-team.r{text-align:right}
+.lv-sc{font-weight:800;font-size:17px;color:#fff;min-width:54px;text-align:center}
+.lv-min{font-size:11px;font-weight:700;color:#000;background:#00ff66;border-radius:5px;padding:2px 6px;min-width:34px;text-align:center}
+.lv-min.ht{background:#ffb020}
+</style>
+<script>
+(function(){
+  function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var dernier='';
+  async function chargerLive(){
+    var zone=document.getElementById('liste-live'); if(!zone) return;
+    try{
+      var r=await fetch('/api/foot/live'); var d=await r.json();
+      if(!d.success) throw new Error();
+      if(!d.matches.length){ zone.innerHTML='<div class="card">Aucun match en direct pour le moment.</div>'; return; }
+      var groupes={}, ordre=[];
+      d.matches.forEach(function(m){ var k=(m.country?m.country+' - ':'')+m.competition; if(!groupes[k]){groupes[k]=[];ordre.push(k);} groupes[k].push(m); });
+      zone.innerHTML=ordre.map(function(k){
+        return '<div class="lv-league">'+e(k)+'</div>'+groupes[k].map(function(m){
+          var sc=(m.homeScore==null?'-':m.homeScore)+' - '+(m.awayScore==null?'-':m.awayScore);
+          return '<div class="lv-row"><span class="lv-team">'+e(m.home)+'</span><span class="lv-sc">'+sc+'</span><span class="lv-team r">'+e(m.away)+'</span><span class="lv-min'+(m.status==='HT'?' ht':'')+'">'+e(m.status)+'</span></div>';
+        }).join('');
+      }).join('');
+    }catch(x){ if(!zone.dataset.ok) zone.innerHTML='<div class="error">Scores en direct indisponibles pour le moment.</div>'; return; }
+    zone.dataset.ok='1';
+  }
+  chargerLive();
+  setInterval(function(){ var t=document.getElementById('tab-live'); if(t&&t.classList.contains('active')) chargerLive(); },20000);
+  document.addEventListener('click',function(ev){ if(ev.target.closest&&ev.target.closest('[onclick*="live"]')) setTimeout(chargerLive,150); });
+})();
+</script>
+<style>
+#retraitModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:30000;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#retraitModal.open{display:flex}
+.rt-box{width:100%;max-width:380px;background:#121212;border:1px solid #20ff78;border-radius:14px;padding:22px;box-sizing:border-box;color:#fff;font-family:Arial,sans-serif;text-align:center}
+.rt-box h2{margin:0 0 6px;font-size:21px;color:#20ff78}
+.rt-dispo{color:#aeb8c7;font-size:14px;margin-bottom:14px}
+.rt-dispo strong{color:#fff}
+.rt-box input{width:100%;box-sizing:border-box;padding:13px;border-radius:9px;border:1px solid #455163;background:#0c131d;color:#fff;font-size:17px;outline:none;text-align:center}
+.rt-box input:focus{border-color:#20ff78}
+.rt-msg{min-height:20px;margin-top:10px;font-size:14px;color:#ff6464}
+.rt-msg.ok{color:#20ff78}
+.rt-actions{display:flex;gap:10px;margin-top:14px}
+.rt-actions button{flex:1;border:none;border-radius:9px;padding:13px;font-weight:bold;font-size:15px;cursor:pointer}
+.rt-annuler{background:#303947;color:#fff}
+.rt-retirer{background:#20ff78;color:#07100b}
+.rt-retirer:disabled{opacity:.4;cursor:not-allowed}
+</style>
+<div id="retraitModal">
+  <div class="rt-box">
+    <h2>💸 Retirer des points</h2>
+    <div class="rt-dispo">Disponible : <strong id="rtDispo">…</strong></div>
+    <input type="number" id="rtMontant" min="1" step="1" placeholder="Nombre de points à retirer" inputmode="numeric">
+    <div class="rt-msg" id="rtMsg"></div>
+    <div class="rt-actions">
+      <button class="rt-annuler" id="rtAnnuler" type="button">Annuler</button>
+      <button class="rt-retirer" id="rtRetirer" type="button">Retirer</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal=document.getElementById('retraitModal'), dispo=document.getElementById('rtDispo'),
+      champ=document.getElementById('rtMontant'), msg=document.getElementById('rtMsg'),
+      btn=document.getElementById('rtRetirer'), occupe=false, solde=0;
+  function jeton(){
+    try{ var p=JSON.parse(sessionStorage.getItem('parisPlayer')||'null'); if(p&&p.id) return p.id; }catch(e){}
+    return localStorage.getItem('gameonline_token');
+  }
+  function dire(t,ok){ msg.textContent=t||''; msg.className='rt-msg'+(ok?' ok':''); }
+  function fmt(n){ return Number(n||0).toLocaleString('fr-FR')+' pts'; }
+  async function chargerSolde(){
+    try{
+      var r=await fetch('/api/player/balance?token='+encodeURIComponent(jeton()));
+      var d=await r.json(); solde=Number(d.points||0); dispo.textContent=fmt(solde);
+    }catch(e){ dispo.textContent='—'; }
+  }
+  function ouvrir(){
+    if(!jeton()){ alert('Session invalide, reconnectez-vous.'); return; }
+    champ.value=''; dire(''); btn.disabled=false; dispo.textContent='…';
+    modal.classList.add('open'); chargerSolde();
+  }
+  function fermer(){ modal.classList.remove('open'); }
+  document.getElementById('rtAnnuler').addEventListener('click',fermer);
+  modal.addEventListener('click',function(e){ if(e.target===modal) fermer(); });
+  btn.addEventListener('click',async function(){
+    if(occupe) return;
+    var pts=Math.floor(Number(champ.value));
+    if(!Number.isFinite(pts)||pts<=0){ dire('Entrez un nombre de points valide.'); return; }
+    if(pts>solde){ dire('Vous n\'avez pas assez de points.'); return; }
+    occupe=true; btn.disabled=true; dire('');
+    try{
+      var r=await fetch('/api/player/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:jeton(),points:pts})});
+      var d=await r.json();
+      if(!d.success){ dire(d.error||'Retrait refusé.'); btn.disabled=false; }
+      else{
+        solde=d.points; dispo.textContent=fmt(solde); champ.value='';
+        dire('✅ '+fmt(d.withdrawn)+' retirés. Vous serez payé sur votre numéro.',true);
+        if(typeof chargerPoints==='function') chargerPoints();
+        if(window.rechargerPointsParis) window.rechargerPointsParis();
+        setTimeout(fermer,2200);
+      }
+    }catch(e){ dire('Erreur de connexion au serveur.'); btn.disabled=false; }
+    occupe=false;
+  });
+  function brancher(){
+    var cible=document.getElementById('pointsJoueur')||document.querySelector('.solde');
+    if(!cible) return;
+    cible.style.cursor='pointer'; cible.title='Appuyez pour retirer vos points';
+    cible.addEventListener('click',ouvrir);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',brancher); else brancher();
+})();
+</script>
+
+
+<style>
+.tp-titre{color:#888;font-size:12px;margin:0 0 10px;text-align:center}
+.tp-round{color:#fff;font-size:13px;font-weight:700;margin:14px 0 6px}
+.tp-match{border-left:4px solid var(--c);background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.tp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.tp-jeu{background:var(--c);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px}
+.tp-heure{color:#aaa;font-size:12px}
+.tp-equipes{font-weight:700;font-size:14px}
+.tp-equipes i{color:#888;font-style:normal;font-weight:400;margin:0 4px}
+.tp-etat{color:#aaa;font-size:12px;margin-top:5px}
+.tp-moi{color:#00ff66;font-weight:700}
+.tp-plus{color:#888;font-size:12px;text-align:center;margin:4px 0 8px}
+</style>
+<script>
+(function(){
+  /* Une couleur par jeu. Pour ajouter un jeu plus tard : une ligne ici (et rien d'autre). */
+  var JEUX={
+    dame:{label:'Dame',icon:'♟️',c:'#8B4513',bg:'rgba(139,69,19,.22)'},          /* chocolat */
+    echecs:{label:'Échecs',icon:'♞',c:'#D32F2F',bg:'rgba(211,47,47,.18)'},        /* rouge */
+    morpion:{label:'Morpion',icon:'❌⭕',c:'#757575',bg:'rgba(158,158,158,.16)'},  /* gris */
+    puissance4:{label:'Puissance 4',icon:'🔵',c:'#1976D2',bg:'rgba(25,118,210,.18)'}
+  };
+  var DEFAUT={label:'Jeu',icon:'🎮',c:'#00a84d',bg:'rgba(0,255,102,.10)'};
+  var TZ='Africa/Kinshasa', MAX_PAR_ROUND=30;
+  function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function quand(d){return new Date(d).toLocaleString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:TZ});}
+  function carte(m){
+    var j=JEUX[m.gameType]||Object.assign({},DEFAUT,{label:String(m.gameType||'Jeu')});
+    var etat=m.played?'✅ Terminé'+(m.winner?' • Vainqueur : '+e(m.winner==='p1'?m.p1:m.p2):''):(m.started?'🔴 En cours':'⏳ À venir');
+    return '<div class="tp-match" style="--c:'+j.c+';--bg:'+j.bg+'">'
+      +'<div class="tp-top"><span class="tp-jeu">'+j.icon+' '+e(j.label)+'</span><span class="tp-heure">'+e(quand(m.datetime))+'</span></div>'
+      +'<div class="tp-equipes">'+e(m.p1)+' <i>VS</i> '+e(m.p2)+'</div>'
+      +'<div class="tp-etat">'+etat+(m.mine?' • <span class="tp-moi">⭐ Ton match</span>':'')+'</div></div>';
+  }
+  async function chargerTournoiProgramme(){
+    var zone=document.getElementById('tournoi-programme'); if(!zone) return;
+    try{
+      var tk=localStorage.getItem('gameonline_token')||'';
+      var r=await fetch('/api/programme/tournoi?token='+encodeURIComponent(tk),{cache:'no-store'});
+      var d=await r.json();
+      if(!d.success||!d.matches||!d.matches.length){ zone.innerHTML=''; return; }
+      var rounds={}; d.matches.forEach(function(m){ (rounds[m.round]=rounds[m.round]||[]).push(m); });
+      var h='<div class="tp-titre">🏆 Tournoi • matchs programmés par round</div>';
+      Object.keys(rounds).map(Number).sort(function(a,b){return b-a;}).forEach(function(n){
+        var l=rounds[n].slice().sort(function(a,b){ return (b.mine?1:0)-(a.mine?1:0) || new Date(a.datetime)-new Date(b.datetime); });
+        h+='<div class="tp-round">Round '+n+' • '+rounds[n].length+' match'+(rounds[n].length>1?'s':'')+'</div>';
+        l.slice(0,MAX_PAR_ROUND).forEach(function(m){ h+=carte(m); });
+        if(l.length>MAX_PAR_ROUND) h+='<div class="tp-plus">+ '+(l.length-MAX_PAR_ROUND)+' autres matchs</div>';
+      });
+      zone.innerHTML=h;
+    }catch(x){ /* on garde l'affichage précédent */ }
+  }
+  chargerTournoiProgramme();
+  setInterval(chargerTournoiProgramme,30000);
+})();
+</script>
+<script>
+Sons.musique();
+Sons.precharger(['victoire','defaite']);
+function majBoutonSon(){
+  var on=Sons.actif();
+  document.getElementById('btnSonIcone').textContent=on?'🔊':'🔇';
+  document.getElementById('btnSonLabel').textContent=on?'Son':'Muet';
+}
+function basculerSon(){ Sons.basculer(); majBoutonSon(); }
+majBoutonSon();
+function ouvrirMesParis(){
+  document.getElementById('mesParisModal').classList.add('open');
+  if(window.prChargerMesParis) window.prChargerMesParis();
+}
+function fermerMesParis(){ document.getElementById('mesParisModal').classList.remove('open'); }
+/* retour du réseau : on remet à jour les activités, les points et les paris */
+document.addEventListener('go-reconnecte',function(){
+  try{ loadData(); }catch(e){}
+  try{ chargerPoints(); }catch(e){}
+  if(window.prChargerMesParis) window.prChargerMesParis();
+});
+</script>
+<style>
+/* ===== NOUVEAU STYLE GAMEONLINE ===== */
+body{background:radial-gradient(120% 60% at 50% 0%,#06200f 0%,#030a06 45%,#000 100%) fixed;color:#fff}
+.go-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+.go-logo{display:flex;align-items:center;gap:10px;min-width:0}
+.go-k{width:46px;height:46px;border-radius:50%;border:3px solid #ffd21a;background:radial-gradient(circle,#0c3a1c,#031208);color:#ffd21a;font-weight:900;font-size:28px;font-style:italic;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(255,210,26,.45);flex:0 0 auto}
+.go-brand{font-size:26px;font-weight:900;font-style:italic;letter-spacing:.5px;line-height:1;color:#fff}
+.go-brand b{color:#ffd21a}
+.go-sub{font-size:12px;font-style:italic;color:#e8ffe8;margin-top:3px;border-bottom:2px solid #00ff66;display:inline-block;padding-bottom:1px}
+.go-hr{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.go-bell{position:relative;background:none;border:none;color:#e8ffe8;padding:4px;cursor:pointer}
+.go-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#ff2a2a;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;box-shadow:0 0 8px rgba(255,42,42,.7)}
+.go-prof{width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(145deg,#1dff6b,#00b84a);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;padding:0;box-shadow:0 0 14px rgba(0,255,102,.55)}
+.go-prof img{width:100%;height:100%;object-fit:cover}
+/* navigation */
+.top-nav{background:none;border:none;margin:6px 10px 10px;position:sticky;top:0;z-index:100}
+.nav-icons{background:linear-gradient(180deg,#0b140f,#050a07);border:1px solid #124d28;border-radius:22px;padding:4px;box-shadow:0 0 16px rgba(0,255,102,.18),inset 0 0 14px rgba(0,255,102,.06);gap:2px}
+.nav-item{border-radius:18px;padding:10px 0;color:#e8ffe8;border-bottom:none!important}
+.nav-item:hover{background:rgba(0,255,102,.08);color:#fff}
+.nav-item.active{background:linear-gradient(180deg,#19d65d,#079a3b);color:#fff;border-bottom:none;box-shadow:0 0 16px rgba(0,255,102,.55)}
+.nav-item svg{width:26px;height:26px}
+.nav-item span{font-size:13px}
+.content{padding:6px 12px 150px}
+/* bouton installer l'application */
+.go-install{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid #ffd21a;background:linear-gradient(145deg,#1a2a05,#050a03);color:#ffd21a;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 0 12px rgba(255,210,26,.45);animation:goPulse 2s ease-in-out infinite}
+.go-install svg{animation:goBounce 1.6s ease-in-out infinite}
+@keyframes goPulse{0%,100%{box-shadow:0 0 8px rgba(255,210,26,.35)}50%{box-shadow:0 0 18px rgba(255,210,26,.85)}}
+@keyframes goBounce{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+.go-pushbar{display:none;margin:0 0 12px;padding:12px;border:1px solid #19e060;border-radius:14px;background:linear-gradient(160deg,#0c3a1c,#051a0d);font-size:13px;line-height:1.4;color:#e8ffe8}
+.go-pushbar.show{display:block}
+.go-pushbar button{margin-top:8px;width:100%;border:none;border-radius:12px;padding:11px;font-weight:800;font-size:14px;color:#04120a;background:linear-gradient(180deg,#34ff7e,#0ec24f);cursor:pointer}
+.go-pushbar .ok{color:#2dff7a;font-weight:700}
+.go-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#e8ffe8}
+.go-steps b{color:#ffd21a}
+/* petits écrans : tout reste sur une ligne dans l'en-tête */
+@media(max-width:430px){
+.go-header{padding:10px 10px 6px}
+.go-logo{gap:7px;flex:1 1 auto}
+.go-k{width:38px;height:38px;font-size:23px;border-width:2.5px}
+.go-brand{font-size:21px}
+.go-sub{font-size:10.5px}
+.go-hr{gap:7px}
+.go-install{width:35px;height:35px}
+.go-install svg{width:21px;height:21px}
+.go-bell svg{width:26px;height:26px}
+.go-prof{width:38px;height:38px}
+.go-prof svg{width:24px;height:24px}
+}
+/* onglet IA */
+.go-ia-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.go-ia-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:132px;padding:14px 8px;border-radius:20px;border:1.5px solid #13803a;background:radial-gradient(90% 80% at 50% 0%,rgba(46,160,90,.28),transparent 70%),linear-gradient(180deg,#0b2214,#040b07);color:#fff;font-family:inherit;cursor:pointer;box-shadow:0 0 16px rgba(0,255,102,.16),inset 0 0 14px rgba(0,255,102,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
+.go-ia-card:active{transform:scale(.97)}
+.go-ia-card:hover{border-color:#2dff7a;box-shadow:0 0 22px rgba(0,255,102,.42)}
+.go-ia-card .ic{font-size:44px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,210,26,.35))}
+.go-ia-card b{font-size:17px;font-weight:800}
+.go-ia-card small{font-size:11px;color:#7fe3a1;background:rgba(0,255,102,.1);padding:3px 10px;border-radius:12px}
+.go-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;padding:14px;border-radius:18px;border:none;font-weight:900;font-size:16px;font-style:italic;color:#04120a;text-decoration:none;background:linear-gradient(180deg,#ffe14d,#ffb800);box-shadow:0 0 16px rgba(255,200,0,.5)}
+/* onglet Tournoi */
+#liste-tournoi .card{border:1.5px solid #13803a;border-radius:18px;background:linear-gradient(180deg,rgba(10,50,26,.55),rgba(2,8,4,.8));box-shadow:0 0 12px rgba(0,255,102,.12);padding:14px 16px}
+/* bannière diaporama */
+.go-banner{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:16/7;margin:0 0 14px;border:1px solid #17803a;box-shadow:0 0 18px rgba(0,255,102,.3);background:linear-gradient(110deg,#021a0b 0%,#06401d 55%,#0a7a35 100%)}
+.go-banner:before{content:"";position:absolute;right:-20%;bottom:-40%;width:70%;height:120%;background:linear-gradient(120deg,transparent 40%,rgba(255,210,26,.85) 41%,rgba(255,210,26,.85) 46%,transparent 47%);transform:rotate(-8deg)}
+.go-default{position:absolute;left:16px;top:14%;z-index:2}
+.go-bt{font-size:clamp(20px,6.4vw,34px);font-weight:900;font-style:italic;line-height:1.05;color:#fff;text-shadow:0 2px 8px #000}
+.go-bt em{color:#ffd21a;font-style:italic}
+.go-bs{font-style:italic;font-weight:700;margin-top:6px;font-size:clamp(13px,4vw,18px)}
+.go-slides{position:absolute;inset:0;z-index:1}
+.go-slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .9s ease}
+.go-slide.on{opacity:1}
+.go-voir{position:absolute;left:14px;bottom:12px;z-index:3;background:linear-gradient(180deg,#ffe14d,#ffb800);color:#111;border:none;border-radius:24px;padding:10px 20px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 0 14px rgba(255,200,0,.6)}
+.go-dots{position:absolute;right:12px;bottom:10px;z-index:3;display:flex;gap:6px}
+.go-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.45)}
+.go-dots i.on{background:#ffd21a;box-shadow:0 0 6px #ffd21a}
+.go-default{transition:opacity .9s ease}
+.go-banner:before{transition:opacity .9s ease}
+.go-banner.ph:before{opacity:0}
+/* titre matchs du jour */
+.pr-jour{color:#fff;font-size:15px;font-weight:600;text-align:center;padding:10px;margin:0 0 10px;background:linear-gradient(90deg,transparent,rgba(0,255,102,.16),transparent);border-top:1px solid #0f5a2a;border-bottom:1px solid #0f5a2a;border-radius:6px}
+/* cartes matchs */
+.go-match{position:relative;border-radius:18px;padding:12px 12px 14px;margin-bottom:14px;background:linear-gradient(135deg,rgba(16,52,28,.96),rgba(3,10,6,.98) 60%);border:1.5px solid #13803a;border-left:5px solid #ffd21a;box-shadow:0 0 16px rgba(0,255,102,.28),inset 0 0 18px rgba(0,255,102,.07)}
+.go-ml{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.go-ball{font-size:18px;width:28px;height:28px;border-radius:50%;background:#0b1a10;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.go-league{color:#2dff7a;font-weight:700;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go-st{color:#ffd21a;font-weight:700;font-size:15px;display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.go-teams{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}
+.go-t{display:flex;align-items:center;gap:8px;flex:1;min-width:0;justify-content:center;font-weight:700;font-size:16px}
+.go-t:last-child{justify-content:center}
+.go-tn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#1b6b38,#0a2a16);border:2px solid #2dff7a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:#fff;flex:0 0 auto}
+.go-vs{color:#2dff7a;font-weight:900;font-size:20px;flex:0 0 auto}
+.pr-odds{gap:10px}
+.pr-odd{background:linear-gradient(180deg,#171c19,#0a0d0b);border:1px solid #2a332d;border-radius:14px;padding:9px 4px;color:#fff;font-size:15px;font-weight:600;box-shadow:inset 0 0 10px rgba(0,0,0,.6)}
+.pr-odd b{color:#2dff7a;font-size:18px;margin-top:3px}
+.pr-odd.sel{background:linear-gradient(180deg,#2dff7a,#0fb850);border-color:#2dff7a}
+.pr-odd.sel b{color:#04120a}
+/* barre du bas */
+#barreBoutons{align-items:flex-end;padding-top:18px;background:linear-gradient(to top,rgba(0,0,0,.97) 60%,rgba(0,0,0,0))}
+#barreBoutons button,#barreBoutons #pointsJoueur{width:62px;height:62px;border-width:2px}
+#barreBoutons #btnSon,#barreBoutons #acheterPointsBtn{background:radial-gradient(circle,#0e2a18,#050d08);border:2px solid #19e060;color:#fff;box-shadow:0 0 12px rgba(0,255,102,.45)}
+#barreBoutons .bb-i{font-size:22px}
+#barreBoutons .bb-l{font-size:11px;font-weight:600}
+#barreBoutons #btnMesParis{width:86px;height:86px;background:radial-gradient(circle at 50% 30%,#ffe45c,#ffb800);color:#111;border:3px solid #19e060;box-shadow:0 0 20px rgba(255,210,26,.8);margin-bottom:6px}
+#barreBoutons #btnMesParis .bb-i{font-size:30px}
+#barreBoutons #btnMesParis .bb-l{font-size:14px;font-weight:800}
+#barreBoutons #pointsJoueur{width:76px;height:76px;background:radial-gradient(circle,#0e2a18,#050d08);border:2px solid #19e060;color:#fff;font-size:13px;font-weight:700;box-shadow:0 0 12px rgba(0,255,102,.45);line-height:1.2}
+#barreBoutons #pointsJoueur:before{content:"★";display:block;color:#ffd21a;font-size:22px;line-height:1}
+#barreBoutons #logout-btn{width:68px;height:68px;background:radial-gradient(circle,#ff3a3a,#b3000f);border:2px solid #ff8080;box-shadow:0 0 14px rgba(255,40,40,.6)}
+#barreBoutons #logout-btn .bb-l{font-size:9px}
+/* fenêtres notifications + profil */
+.go-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:31000;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.go-modal.open{display:flex}
+.go-box{width:100%;max-width:420px;max-height:85vh;overflow-y:auto;background:linear-gradient(160deg,#0b2214,#040b07);border:1.5px solid #19e060;border-radius:18px;padding:16px;box-sizing:border-box;box-shadow:0 0 24px rgba(0,255,102,.3)}
+.go-box h3{margin:0 0 12px;color:#2dff7a;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.go-x{background:none;border:none;color:#ff4a4a;font-size:22px;cursor:pointer}
+.go-tx{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #123a20;font-size:14px;line-height:1.35}
+.go-tx .ic{font-size:20px;flex:0 0 auto}
+.go-tx .d{color:#7fa58c;font-size:11px;margin-top:2px}
+.go-tx b.g{color:#2dff7a}.go-tx b.r{color:#ff6a6a}.go-tx b.y{color:#ffd21a}
+.go-vide{color:#7fa58c;text-align:center;padding:24px 0;font-size:14px}
+.go-avatar{width:110px;height:110px;border-radius:50%;margin:6px auto 14px;border:3px solid #19e060;background:linear-gradient(145deg,#1dff6b,#00b84a);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;position:relative;box-shadow:0 0 18px rgba(0,255,102,.55)}
+.go-avatar img{width:100%;height:100%;object-fit:cover}
+.go-avatar .plus{position:absolute;right:2px;bottom:2px;width:32px;height:32px;border-radius:50%;background:#ffd21a;color:#111;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;border:2px solid #04120a}
+.go-pl{background:#07140c;border:1px solid #145a2c;border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.go-pl span:first-child{color:#7fa58c}
+.go-pl strong{color:#fff;text-align:right;word-break:break-word}
+.go-pl strong.pts{color:#ffd21a}
+.go-pmsg{text-align:center;font-size:13px;min-height:18px;color:#ff6a6a;margin-top:4px}
+.go-pmsg.ok{color:#2dff7a}
+</style>
+<div id="goInstModal" class="go-modal"><div class="go-box"><h3><span>📲 Installer GameOnline</span><button type="button" class="go-x" id="goInstX">✕</button></h3><div id="goInstBody"></div></div></div>
+<div id="goNotifModal" class="go-modal"><div class="go-box"><h3><span>🔔 Mes transactions</span><button type="button" class="go-x" id="goNotifX">✕</button></h3><div id="goPushBar" class="go-pushbar"></div><div id="goNotifList"><div class="go-vide">Chargement...</div></div></div></div>
+<div id="goProfModal" class="go-modal"><div class="go-box"><h3><span>👤 Mon profil</span><button type="button" class="go-x" id="goProfX">✕</button></h3>
+<div class="go-avatar" id="goAvatar"><img id="goAvatarImg" alt="" style="display:none"><svg id="goAvatarIco" viewBox="0 0 24 24" width="64" height="64" fill="#04120a"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span class="plus">+</span></div>
+<input type="file" id="goFile" accept="image/*" style="display:none">
+<div class="go-pmsg" id="goPMsg"></div>
+<div class="go-pl"><span>Nom complet</span><strong id="goPNom">…</strong></div>
+<div class="go-pl"><span>Numéro</span><strong id="goPTel">…</strong></div>
+<div class="go-pl"><span>Points</span><strong class="pts" id="goPPts">…</strong></div>
+</div></div>
+<script>
+(function(){
+  var TZ='Africa/Kinshasa';
+  function tk(){ return localStorage.getItem('gameonline_token')||''; }
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fmt(n){return Number(n||0).toLocaleString('fr-FR');}
+  function $(id){return document.getElementById(id);}
+
+  /* ---------- Diaporama ---------- */
+  var sig='', timer=null, idx=0;
+  function lancerDiaporama(photos){
+    var sg=photos.map(function(p){return p.id;}).join(',');
+    if(sg===sig) return; sig=sg; clearInterval(timer);
+    var zone=$('goSlides'), dots=$('goDots'), def=$('goDefault'), ban=$('goBanner');
+    var total=photos.length+1; idx=0;
+    zone.innerHTML=photos.map(function(p){return '<div class="go-slide" style="background-image:url('+p.image+')"></div>';}).join('');
+    var d=''; for(var k=0;k<total;k++) d+='<i></i>';
+    dots.innerHTML=total>1?d:'';
+    function montrer(i){
+      var sl=zone.children, dt=dots.children, k;
+      for(k=0;k<sl.length;k++) sl[k].classList.toggle('on',i===k+1);
+      for(k=0;k<dt.length;k++) dt[k].classList.toggle('on',i===k);
+      def.style.opacity=i===0?'1':'0'; ban.classList.toggle('ph',i!==0);
+    }
+    montrer(0);
+    if(total>1) timer=setInterval(function(){ idx=(idx+1)%total; montrer(idx); },4000);
+  }
+  async function chargerBanniere(){
+    try{ var r=await fetch('/api/banner',{cache:'no-store'}); var d=await r.json(); if(d.success) lancerDiaporama(d.photos||[]); }catch(e){}
+  }
+  $('goVoir').addEventListener('click',function(){ var l=$('liste-programme'); if(l) l.scrollIntoView({behavior:'smooth',block:'start'}); });
+  chargerBanniere(); setInterval(chargerBanniere,60000);
+
+  /* ---------- Notifications = transactions ---------- */
+  var tx=[];
+  function quand(d){return new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:TZ});}
+  function ligne(t){
+    var p=fmt(t.points)+' pts', jeu=t.jeu?(' dans '+esc(t.jeu)):'', ic, txt;
+    if(t.kind==='gain'){ ic='🏆'; txt='Vous avez gagné <b class="g">'+p+'</b>'+jeu; }
+    else if(t.kind==='retrait'){ ic='💸'; txt='Vous avez retiré <b class="r">'+p+'</b>'; }
+    else if(t.kind==='credit'){ ic='✅'; txt='Vous avez réussi à obtenir <b class="g">'+p+'</b>'; }
+    else if(t.kind==='remboursement'){ ic='↩️'; txt='Remboursement de <b class="y">'+p+'</b>'; }
+    else if(t.kind==='mise'){ ic='🎯'; txt='Vous avez misé <b class="y">'+p+'</b>'+(t.jeu?' sur '+esc(t.jeu):''); }
+    else { ic='•'; txt=esc(t.reason||'Transaction')+' : <b class="y">'+p+'</b>'; }
+    return '<div class="go-tx"><span class="ic">'+ic+'</span><div><div>'+txt+'</div><div class="d">'+esc(quand(t.createdAt))+'</div></div></div>';
+  }
+  function maxId(){ return tx.reduce(function(m,t){return Math.max(m,t.id);},0); }
+  function majBadge(){
+    var vu=Number(localStorage.getItem('go_tx_vu')||0);
+    var n=tx.filter(function(t){return t.id>vu;}).length, b=$('goBellBadge');
+    b.textContent=n>9?'9+':n; b.style.display=n>0?'flex':'none';
+  }
+  async function chargerTx(){
+    if(!tk()) return;
+    try{ var r=await fetch('/api/player/transactions?token='+encodeURIComponent(tk()),{cache:'no-store'}); var d=await r.json(); if(d.success){ tx=d.items||[]; majBadge(); if($('goNotifModal').classList.contains('open')) dessinerTx(); } }catch(e){}
+  }
+  function dessinerTx(){ $('goNotifList').innerHTML=tx.length?tx.map(ligne).join(''):'<div class="go-vide">Aucune transaction pour le moment.</div>'; }
+  $('goBell').addEventListener('click',async function(){
+    $('goNotifModal').classList.add('open'); $('goNotifList').innerHTML='<div class="go-vide">Chargement...</div>';
+    await chargerTx(); dessinerTx();
+    localStorage.setItem('go_tx_vu',String(maxId())); majBadge();
+  });
+  $('goNotifX').addEventListener('click',function(){ $('goNotifModal').classList.remove('open'); });
+  $('goNotifModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
+  chargerTx(); setInterval(chargerTx,30000);
+
+  /* ---------- Profil ---------- */
+  function montrerAvatar(src){
+    var a=$('goAvatarImg'), b=$('goProfImg');
+    if(src){ a.src=src; a.style.display='block'; $('goAvatarIco').style.display='none'; b.src=src; b.style.display='block'; $('goProfIco').style.display='none'; }
+  }
+  function pmsg(t,ok){ var e=$('goPMsg'); e.textContent=t||''; e.className='go-pmsg'+(ok?' ok':''); }
+  async function chargerProfil(){
+    if(!tk()) return;
+    try{
+      var r=await fetch('/api/player/profile?token='+encodeURIComponent(tk()),{cache:'no-store'}); var d=await r.json();
+      if(!d.success) return;
+      $('goPNom').textContent=((d.firstname||'')+' '+(d.name||'')).trim()||'-';
+      $('goPTel').textContent=d.phone||'-';
+      $('goPPts').textContent=fmt(d.points)+' pts';
+      montrerAvatar(d.avatar);
+    }catch(e){}
+  }
+  $('goProfilBtn').addEventListener('click',function(){ pmsg(''); $('goProfModal').classList.add('open'); chargerProfil(); });
+  $('goProfX').addEventListener('click',function(){ $('goProfModal').classList.remove('open'); });
+  $('goProfModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
+  $('goAvatar').addEventListener('click',function(){ $('goFile').click(); });
+  $('goFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0]; this.value=''; if(!f) return;
+    pmsg('Envoi de la photo...',true);
+    var img=new Image(), url=URL.createObjectURL(f);
+    img.onload=async function(){
+      var S=256, c=document.createElement('canvas'); c.width=S; c.height=S;
+      var m=Math.min(img.width,img.height), sx=(img.width-m)/2, sy=(img.height-m)/2;
+      c.getContext('2d').drawImage(img,sx,sy,m,m,0,0,S,S); URL.revokeObjectURL(url);
+      var data=c.toDataURL('image/jpeg',0.85);
+      try{
+        var r=await fetch('/api/player/avatar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tk(),image:data})});
+        var d=await r.json();
+        if(d.success){ montrerAvatar(data); pmsg('✅ Photo de profil enregistrée.',true); } else pmsg(d.error||'Photo refusée.');
+      }catch(e){ pmsg('Erreur de connexion au serveur.'); }
+    };
+    img.onerror=function(){ pmsg('Image illisible.'); };
+    img.src=url;
+  });
+  chargerProfil();
+})();
+</script>
+
+<script src="/pwa.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  var tkn=function(){return localStorage.getItem('gameonline_token');};
+  var btn=$('goInstall');
+
+  /* ---- bouton « télécharger l'application » ---- */
+  function majInstall(){ btn.style.display = window.GOPwa.estInstalle() ? 'none' : 'flex'; }
+  majInstall();
+  document.addEventListener('go-installe',majInstall);
+  btn.addEventListener('click',async function(){
+    var r=await window.GOPwa.installer();
+    if(r!=='manuel') { majInstall(); return; }
+    var etapes = window.GOPwa.estIOS()
+      ? '<ol class="go-steps"><li>Touchez le bouton <b>Partager</b> (carré avec une flèche) en bas de Safari.</li><li>Choisissez <b>« Sur l\'écran d\'accueil »</b>.</li><li>Touchez <b>Ajouter</b>.</li></ol><div class="go-vide" style="padding:12px 0 0">Sur iPhone, les notifications ne marchent qu\'une fois l\'application installée.</div>'
+      : '<ol class="go-steps"><li>Ouvrez le menu du navigateur <b>⋮</b> (en haut à droite).</li><li>Touchez <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.</li><li>Confirmez avec <b>Installer</b>.</li></ol>';
+    $('goInstBody').innerHTML=etapes;
+    $('goInstModal').classList.add('open');
+  });
+  $('goInstX').addEventListener('click',function(){ $('goInstModal').classList.remove('open'); });
+  $('goInstModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
+
+  /* ---- alertes (notifications push) ---- */
+  async function majPush(){
+    var bar=$('goPushBar'); if(!bar) return;
+    var P=window.GOPwa;
+    if(!tkn()){ bar.className='go-pushbar'; return; }
+    if(!P.pushPossible()){
+      bar.className='go-pushbar show';
+      bar.innerHTML = P.estIOS() && !P.estInstalle()
+        ? '📲 Pour recevoir les alertes sur iPhone, installez d\'abord l\'application (bouton ⬇ en haut), puis rouvrez-la depuis l\'écran d\'accueil.'
+        : 'Ce navigateur ne gère pas les notifications.';
+      return;
+    }
+    if(await P.pushActif()){ bar.className='go-pushbar show'; bar.innerHTML='<span class="ok">✅ Alertes activées</span> — vous recevez vos gains et vos points même application fermée.'; return; }
+    if(P.pushPermission()==='denied'){ bar.className='go-pushbar show'; bar.innerHTML='🔕 Notifications bloquées. Autorisez-les dans les réglages du navigateur (cadenas à côté de l\'adresse), puis revenez ici.'; return; }
+    bar.className='go-pushbar show';
+    bar.innerHTML='🔔 Recevez vos gains, vos points et vos paiements en alerte, comme WhatsApp, même quand l\'application est fermée.<button type="button" id="goPushBtn">Activer les alertes</button>';
+    $('goPushBtn').addEventListener('click',async function(){
+      this.disabled=true; this.textContent='Activation...';
+      try{ await P.activerPush(tkn()); }catch(e){ alert(e.message||'Activation impossible'); }
+      majPush();
+    });
+  }
+  $('goBell').addEventListener('click',majPush);
+  window.GOPwa.resync(tkn());
+})();
+</script>
+</body></html>
