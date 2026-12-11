@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Aviator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(120% 50% at 50% 0%,#0a3a1c 0%,#041a0c 40%,#010503 100%) fixed;color:#fff;overflow-x:hidden}
+.wrap{width:min(560px,100%);margin:0 auto;padding:0 12px 90px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px 8px}
+.logo{display:flex;align-items:center;gap:8px;min-width:0}
+.k{width:40px;height:40px;border-radius:50%;border:3px solid #ffd21a;background:radial-gradient(circle,#0c3a1c,#031208);color:#ffd21a;font-weight:900;font-size:28px;font-style:italic;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(255,210,26,.45);flex:0 0 auto}
+.brand{font-size:20px;font-weight:900;font-style:italic;line-height:1}
+.brand b{color:#ffd21a}
+.sub{font-size:10px;font-style:italic;color:#e8ffe8;margin-top:3px}
+.hr{display:flex;align-items:center;gap:8px}
+.pts{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:1.5px solid #c9a21a;background:linear-gradient(145deg,rgba(40,50,16,.95),rgba(5,12,6,.95));box-shadow:0 0 12px rgba(255,210,26,.25);font-size:15px;white-space:nowrap;font-size:13px}
+.pts b{color:#ffd21a;font-size:15px}
+.me{position:relative;width:42px;height:42px;border-radius:50%;border:2px solid #19e060;background:linear-gradient(145deg,#1dff6b,#00b84a);display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(0,255,102,.55);flex:0 0 auto}
+.me img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.me .dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#2dff7a;border:2px solid #04120a}
+.game{border:1.5px solid #13803a;border-radius:22px;background:linear-gradient(180deg,rgba(10,50,26,.55),rgba(2,8,4,.6));box-shadow:0 0 18px rgba(0,255,102,.22);padding:10px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:14px;border:1px solid #13803a;background:rgba(3,14,8,.8);font-weight:700;font-size:14px}
+.pill b{color:#ffd21a}
+.pill.live{color:#2dff7a}
+.pill.crash{color:#ff6a6a;border-color:#8a2020}
+.total{display:flex;align-items:center;gap:10px;margin:10px 4px 0}
+.total .ic{font-size:26px}
+.total small{display:block;color:#cfe3d4;font-size:13px}
+.total strong{font-size:22px;font-weight:800}
+.stage{position:relative;height:330px;margin:4px -4px 0;overflow:hidden;border-radius:18px;background:radial-gradient(70% 55% at 70% 20%,rgba(46,160,90,.35),transparent 70%),linear-gradient(to bottom,#06220f,#02100a 70%,#010603)}
+.stage:before{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:46%;background:radial-gradient(40% 70% at 15% 100%,rgba(190,215,200,.22),transparent 70%),radial-gradient(45% 60% at 85% 100%,rgba(180,210,195,.2),transparent 70%)}
+.trailsvg{position:absolute;inset:0;width:100%;height:100%;z-index:3}
+.plane{position:absolute;left:2%;bottom:14%;width:118px;height:52px;z-index:6;transform:rotate(-12deg);filter:drop-shadow(0 0 12px rgba(255,200,0,.45))}
+.plane svg{width:100%;height:100%;overflow:visible}
+.prop{transform-origin:112px 26px;animation:spin .12s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.multiplier{position:absolute;left:0;right:0;bottom:22px;text-align:center;z-index:7;font-size:clamp(54px,17vw,86px);font-weight:900;font-style:italic;letter-spacing:-3px;line-height:1;background:linear-gradient(180deg,#fff 20%,#9affc1 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px rgba(32,255,120,.35))}
+.multiplier.crashed{background:linear-gradient(180deg,#fff 10%,#ff6a6a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,71,87,.4))}
+.status{position:absolute;left:50%;transform:translateX(-50%);top:10px;max-width:92%;text-align:center;background:rgba(0,0,0,.5);padding:7px 14px;border-radius:30px;font-size:13px;color:#cfe3d4;z-index:8}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.pc{position:relative;min-height:112px;border:1.5px solid #13803a;border-radius:14px;background:linear-gradient(180deg,rgba(10,50,26,.7),rgba(2,8,4,.85));padding:16px 2px 6px;text-align:center;overflow:hidden}
+.pc.vide{opacity:.35}
+.pc .rk{position:absolute;top:-1px;left:50%;transform:translateX(-50%);font-size:18px;line-height:1}
+.pc .rk.n{width:22px;height:22px;border-radius:50%;background:#0b1a10;border:1.5px solid #19e060;font-size:12px;font-weight:800;line-height:19px;top:-2px}
+.cr1{filter:drop-shadow(0 0 4px #ffd21a)}.cr2{filter:grayscale(1) brightness(1.5)}.cr3{filter:hue-rotate(-18deg) saturate(.9) brightness(.9)}
+.av{position:relative;width:44px;height:44px;margin:4px auto 3px;border-radius:50%;overflow:hidden;border:2px solid #cfe3d4;background:linear-gradient(145deg,#1b6b38,#0a2a16);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc .nm{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.pc .id{font-size:9px;color:#7fa58c;margin-top:1px}
+.pc .gn{font-size:11px;font-weight:800;color:#2dff7a;margin-top:2px}
+.pc .gn.vol{color:#ffd21a}
+.bet{margin-top:12px;border:2px solid #ffd21a;border-radius:22px;background:linear-gradient(180deg,rgba(14,40,20,.9),rgba(2,8,4,.9));box-shadow:0 0 18px rgba(255,210,26,.35),inset 0 0 16px rgba(0,255,102,.08);padding:14px}
+.bet label{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin-bottom:8px}
+.bet input{width:100%;background:#030b06;border:1.5px solid #13803a;border-radius:14px;color:#fff;padding:14px;font-size:22px;outline:none}
+.bet input:focus{border-color:#2dff7a}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.chip{border:1px solid #2a332d;border-radius:20px;background:linear-gradient(180deg,#171c19,#0a0d0b);color:#fff;padding:11px 0;font-size:15px;font-weight:700;cursor:pointer}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.miser{grid-column:1/-1;border:none;border-radius:20px;padding:18px;font-size:26px;font-weight:900;font-style:italic;color:#04120a;background:linear-gradient(180deg,#34ff7e,#0ec24f);box-shadow:0 0 18px rgba(0,255,102,.5);cursor:pointer}
+.sec{border:1.5px solid #19e060;border-radius:18px;background:linear-gradient(180deg,#0e1a12,#050a07);color:#fff;padding:14px 6px;font-size:17px;font-weight:800;cursor:pointer}
+.sec.enc{border-color:#c9a21a}
+button:disabled{opacity:.35;cursor:not-allowed}
+.panel{margin-top:12px;border:1.5px solid #13803a;border-radius:22px;background:linear-gradient(180deg,rgba(10,50,26,.5),rgba(2,8,4,.7));padding:14px;box-shadow:0 0 14px rgba(0,255,102,.15)}
+.ptitle{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;margin-bottom:12px}
+.hist{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.ci{padding:10px 0;border-radius:11px;text-align:center;font-weight:800;font-size:14px;background:linear-gradient(180deg,#5a0f14,#2a0508);border:1px solid #8a2020;color:#ffb3b3}
+.ci.mid{background:linear-gradient(180deg,#0f4a22,#052410);border-color:#19e060;color:#fff}
+.ci.high{background:linear-gradient(180deg,#4a3b08,#241b03);border-color:#ffd21a;color:#ffd21a}
+.top3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.t3{text-align:center;padding:0 4px}
+.t3 .av{width:60px;height:60px;font-size:24px;margin-bottom:6px}
+.t3 .nm{font-weight:800;font-size:14px}
+.t3 .gn{color:#ffd21a;font-weight:800;font-size:15px;margin-top:2px}
+.t3 .rk{font-size:20px}
+.vide-t{color:#7fa58c;text-align:center;padding:10px;font-size:14px;grid-column:1/-1}
+.info{margin-top:12px;border:1.5px solid #13803a;border-radius:18px;background:rgba(3,14,8,.8);padding:12px 14px;font-size:14px;color:#cfe3d4;display:flex;align-items:center;gap:10px}
+.back{position:fixed;left:12px;bottom:12px;z-index:30;text-decoration:none;color:#fff;background:#0c2a16;border:1.5px solid #19e060;padding:11px 17px;border-radius:14px;font-weight:700}
+@media(max-width:380px){.pc .nm{font-size:11px}.pc .gn{font-size:10px}.av{width:38px;height:38px}}
+</style>
+<script>(function () { const navigation = performance.getEntriesByType('navigation')[0]; // Actualisation
+if (navigation && navigation.type === 'reload') { window.location.replace('/Paris.html'); return; } // Navigation directe vers la page
+if (!document.referrer || !/paris\.html/i.test(document.referrer)) { window.location.replace('/Paris.html'); }})();</script>
+</head>
+<body><script id="sons-jeu">
+(function(){
+  var DIR='/audio/';
+  var F={salle:'01_salle_de_jeu_2min30.mp3',decollage:'02_aviator_decollage_victoire.wav',crash:'03_aviator_crash.wav',auto:'04_course_automobile_arrivee_1er.wav',chevaux:'05_course_chevaux_arrivee_1er.wav',victoire:'06_grande_victoire_applaudissements.wav',defaite:'07_defaite_suspense.wav'};
+  var KEY='sonActif', A={}, veutMusique=false, enEffet=null;
+  function actif(){ try{ return localStorage.getItem(KEY)!=='0'; }catch(e){ return true; } }
+  function audio(n){ if(!A[n]){ var a=new Audio(DIR+F[n]); a.preload='auto'; A[n]=a; } return A[n]; }
+  function stopEffets(){
+    Object.keys(A).forEach(function(n){ if(n==='salle') return; var a=A[n]; a.onended=null; try{ a.pause(); a.currentTime=0; }catch(e){} });
+    enEffet=null;
+  }
+  function lireMusique(){
+    if(!veutMusique||!actif()||enEffet) return;
+    var m=audio('salle'); m.loop=true; m.volume=0.6;
+    if(!m._pret){
+      m._pret=true;
+      try{ var t=parseFloat(sessionStorage.getItem('sonSalleT')); if(t>0) m.addEventListener('loadedmetadata',function(){ try{ if(t<m.duration-1) m.currentTime=t; }catch(e){} },{once:true}); }catch(e){}
+    }
+    var p=m.play(); if(p&&p.catch) p.catch(function(){});
+  }
+  function jouer(n,suite){
+    if(!actif()||!F[n]) return;
+    stopEffets();
+    if(A.salle&&!A.salle.paused) A.salle.pause();
+    var a=audio(n); a.muted=false; a.volume=1;
+    try{ a.currentTime=0; }catch(e){}
+    enEffet=n;
+    a.onended=function(){ a.onended=null; enEffet=null; if(suite) suite(); else lireMusique(); };
+    var p=a.play(); if(p&&p.catch) p.catch(function(){ enEffet=null; lireMusique(); });
+  }
+  function debloquer(){
+    Object.keys(A).forEach(function(n){
+      var a=A[n]; if(n==='salle'||a._ok||enEffet) return;
+      a._ok=true; a.muted=true;
+      var p=a.play();
+      if(p&&p.then) p.then(function(){ if(enEffet!==n){ a.pause(); try{ a.currentTime=0; }catch(e){} } a.muted=false; }).catch(function(){ a.muted=false; a._ok=false; });
+      else a.muted=false;
+    });
+  }
+  function basculer(){
+    var on=!actif();
+    try{ localStorage.setItem(KEY,on?'1':'0'); }catch(e){}
+    if(on){ lireMusique(); } else { stopEffets(); if(A.salle) A.salle.pause(); }
+    document.dispatchEvent(new Event('sonchange'));
+    return on;
+  }
+  ['click','touchstart','keydown'].forEach(function(ev){
+    document.addEventListener(ev,function(){
+      if(veutMusique&&actif()&&(!A.salle||A.salle.paused)) lireMusique();
+      debloquer();
+    },{passive:true});
+  });
+  window.addEventListener('pagehide',function(){
+    try{ if(A.salle&&A.salle.currentTime>0) sessionStorage.setItem('sonSalleT',String(A.salle.currentTime)); }catch(e){}
+  });
+  window.Sons={
+    actif:actif, jouer:jouer, basculer:basculer,
+    musique:function(){ veutMusique=true; lireMusique(); },
+    precharger:function(l){ (l||[]).forEach(function(n){ if(F[n]) audio(n); }); }
+  };
+})();
+</script><script>Sons.precharger(["decollage","crash","victoire","defaite"]);</script>
+<div class="wrap">
+<header class="header">
+  <div class="logo"><span class="k">K</span><div><div class="brand">GAME<b>ONLINE</b></div><div class="sub">Paris &amp; Jeux en Direct</div></div></div>
+  <div class="hr"><div class="pts">🪙 Points : <b id="balance">0</b></div>
+  <div class="me" id="meBox"><span id="meIni" style="font-weight:900;color:#04120a;font-size:20px">👤</span><img id="meImg" alt="" style="display:none"><i class="dot"></i></div></div>
+</header>
+<main class="game">
+  <div class="pills"><div class="pill">📊 Manche <b id="mancheNum">#—</b></div><div class="pill live" id="etatPill">⏱ Connexion...</div></div>
+  <div class="total"><span class="ic">👥</span><div><small>Mises totales :</small><strong id="totalMises">0 pts</strong></div></div>
+  <section class="stage">
+    <svg class="trailsvg" id="trailSvg" preserveAspectRatio="none"><defs><linearGradient id="tg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ffb000" stop-opacity="0"/><stop offset="1" stop-color="#ffd21a" stop-opacity=".95"/></linearGradient></defs><path id="trailPath" d="" fill="none" stroke="url(#tg)" stroke-width="7" stroke-linecap="round"/></svg>
+    <div id="plane" class="plane"><svg viewBox="0 0 120 54"><path d="M8 20 L24 14 L30 26 L14 30 Z" fill="#ffd21a" stroke="#111" stroke-width="1.5"/><path d="M20 28 Q60 8 104 24 Q112 28 104 34 Q60 46 20 34 Z" fill="#171717" stroke="#ffd21a" stroke-width="2"/><path d="M40 24 Q62 14 90 24" fill="none" stroke="#ffd21a" stroke-width="3"/><path d="M70 22 Q82 10 96 22 Z" fill="#7fe3ff" opacity=".85"/><path d="M50 32 L84 30 L78 46 L56 44 Z" fill="#ffd21a" stroke="#111" stroke-width="1.5"/><circle cx="26" cy="22" r="7" fill="#111" stroke="#ffd21a" stroke-width="2"/><text x="26" y="26" text-anchor="middle" font-size="10" font-weight="900" fill="#ffd21a">K</text><circle cx="66" cy="48" r="5" fill="#111" stroke="#ffd21a" stroke-width="1.5"/><g class="prop"><ellipse cx="112" cy="26" rx="2" ry="15" fill="#e8e8e8" opacity=".75"/></g><circle cx="112" cy="26" r="3" fill="#ffd21a"/></svg></div>
+    <div id="status" class="status">Connexion à la manche...</div>
+    <div id="multiplier" class="multiplier">1.00x</div>
+  </section>
+  <section class="strip" id="strip"></section>
+</main>
+<section class="bet">
+  <label>🪙 Mise (en points)</label>
+  <input id="betAmount" type="number" min="1" step="1" value="100" inputmode="numeric">
+  <div class="chips"><button class="chip" data-add="50" type="button">+50</button><button class="chip" data-add="100" type="button">+100</button><button class="chip" data-add="500" type="button">+500</button><button class="chip" data-add="1000" type="button">+1 000</button></div>
+  <div class="btns"><button id="betButton" class="miser" disabled>▶ MISER</button><button id="cancelButton" class="sec" disabled>↩ Annuler</button><button id="cashButton" class="sec enc" disabled>💰 Encaisser</button></div>
+  <div style="margin-top:10px;font-size:13px;color:#aeb8c7;display:flex;gap:16px;flex-wrap:wrap"><span>Ma mise : <b id="currentBet" style="color:#fff">0</b></span><span>Gain potentiel : <b id="potential" style="color:#2dff7a">0</b></span><span>Crash : <b id="crashPoint" style="color:#fff">—</b></span></div>
+</section>
+<section class="panel"><div class="ptitle">📊 Derniers crashes</div><div id="history" class="hist"></div></section>
+<section class="panel"><div class="ptitle">🏆 Top joueurs de cette manche</div><div id="top3" class="top3"></div></section>
+<div class="info">ℹ️ <span>Les paris sont ouverts jusqu'au crash de l'avion. Annulation possible jusqu'à 2 secondes avant le lancement.</span></div>
+</div>
+<a class="back" href="paris.html">← Retour</a>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const balanceEl=$("balance"), betAmountEl=$("betAmount"), betButton=$("betButton"), cashButton=$("cashButton"), cancelButton=$("cancelButton"),
+      multiplierEl=$("multiplier"), statusEl=$("status"), currentBetEl=$("currentBet"), potentialEl=$("potential"),
+      crashPointEl=$("crashPoint"), planeEl=$("plane"), historyEl=$("history"), stageEl=document.querySelector(".stage");
+const token = localStorage.getItem("gameonline_token");
+
+let balance=0, phase="idle", endsAt=0, startedAt=0, growth=0.1, offset=0;
+let errUntil=0, myBet=0, cashed=false, busy=false, crashValue=null, classement=[], dernierSig="";
+const ANNUL_MS=2000;
+
+function format(n){ return Math.floor(n).toLocaleString("fr-FR"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function updateBalance(){ balanceEl.textContent=format(balance); }
+function serverNow(){ return Date.now()+offset; }
+function multAt(ms){ return Math.floor(Math.exp(growth*ms/1000)*100)/100; }
+function setEtat(txt,cls){ const e=$("etatPill"); e.textContent=txt; e.className="pill "+(cls||""); }
+function setTotal(t){ if(typeof t==="number") $("totalMises").textContent=format(t)+" pts"; }
+
+/* ---- photo de profil de mon compte ---- */
+(async function(){
+  if(!token) return;
+  try{
+    const r=await fetch("/api/player/profile?token="+encodeURIComponent(token),{cache:"no-store"}); const d=await r.json();
+    if(d.success && d.avatar){ const i=$("meImg"); i.src=d.avatar; i.style.display="block"; $("meIni").style.display="none"; }
+  }catch(e){}
+})();
+
+/* ---- classement (photo + prénom + id + gain) ---- */
+function avatar(pid,prenom,cls){
+  const ini=esc((prenom||"?").charAt(0).toUpperCase());
+  return '<div class="av '+(cls||"")+'">'+ini+'<img src="/api/avatar/'+encodeURIComponent(pid)+'" alt="" onerror="this.remove()"></div>';
+}
+function rangIcone(r){
+  if(r<=3) return '<span class="rk cr'+r+'">👑</span>';
+  return '<span class="rk n">'+r+'</span>';
+}
+function renderClassement(list,final){
+  const sig=JSON.stringify(list)+final; if(sig===dernierSig) return; dernierSig=sig;
+  classement=list||[];
+  let h="";
+  for(let i=0;i<5;i++){
+    const p=classement[i];
+    if(!p){ h+='<div class="pc vide">'+rangIcone(i+1)+'<div class="av">–</div><div class="nm">&nbsp;</div></div>'; continue; }
+    h+='<div class="pc">'+rangIcone(p.rang)+avatar(p.pid,p.prenom)+'<div class="nm">'+esc(p.prenom)+'</div><div class="id">ID '+esc(p.pid)+'</div><div class="gn'+(p.encaisse||final?"":" vol")+'">+'+format(p.gain)+' pts</div></div>';
+  }
+  $("strip").innerHTML=h;
+  let t="";
+  if(!classement.length) t='<div class="vide-t">Aucun gagnant pour le moment.</div>';
+  else classement.slice(0,3).forEach(p=>{ t+='<div class="t3">'+rangIcone(p.rang).replace("rk","rk")+avatar(p.pid,p.prenom)+'<div class="nm">'+esc(p.prenom)+'</div><div class="gn">'+format(p.gain)+' pts</div></div>'; });
+  $("top3").innerHTML=t;
+}
+renderClassement([],false);
+
+function renderHistory(list){
+  historyEl.innerHTML="";
+  (list||[]).slice(0,12).forEach(v=>{
+    const el=document.createElement("div");
+    el.className="ci"+(v>=10?" high":v>=2?" mid":"");
+    el.textContent=(v>=10?"👑 ":"")+Number(v).toFixed(2)+"x";
+    historyEl.appendChild(el);
+  });
+}
+function syncClock(s){ if(s&&s.serverNow){ offset=s.serverNow-Date.now(); } }
+function applyState(s){
+  syncClock(s);
+  growth=s.croissance||growth; endsAt=s.endsAt||0; startedAt=s.startedAt||0;
+  renderHistory(s.history);
+  if(s.manche) $("mancheNum").textContent="#"+s.manche;
+  setTotal(s.total);
+  if(s.classement) renderClassement(s.classement, s.phase==="crashed");
+  if(s.phase==="betting"){ newRound(); }
+  else if(s.phase==="flying"){ phase="flying"; crashValue=null; setEtat("🟢 En cours","live"); }
+  else if(s.phase==="crashed"){ phase="crashed"; crashValue=s.crashPoint; showCrash(); }
+}
+function newRound(){
+  phase="betting"; crashValue=null; myBet=0; cashed=false;
+  multiplierEl.classList.remove("crashed");
+  currentBetEl.textContent="0"; potentialEl.textContent="0"; crashPointEl.textContent="—";
+  setEtat("⏳ Mises ouvertes","live"); setPlane(0); renderClassement([],false); setTotal(0);
+}
+function showCrash(){
+  multiplierEl.textContent=crashValue.toFixed(2)+"x";
+  multiplierEl.classList.add("crashed");
+  crashPointEl.textContent=crashValue.toFixed(2)+"x";
+  setEtat("💥 Crash","crash");
+  let t="💥 CRASH à "+crashValue.toFixed(2)+"x";
+  if(myBet>0 && !cashed){ t+=" — mise perdue"; Sons.jouer("defaite"); } else { Sons.jouer("crash"); }
+  statusEl.textContent=t;
+  majBoutons();
+}
+function setPlane(progress){
+  /* progress 0..1 : l'avion monte de la gauche vers le haut à droite, la traînée le suit */
+  const W=stageEl.clientWidth||320, H=stageEl.clientHeight||330;
+  const pw=118, ph=52;
+  const p=Math.max(0,Math.min(1,progress));
+  const x=W*0.02+(W-pw-W*0.06)*p;
+  const y=H*0.14+(H-ph-H*0.14-H*0.26)*(1-Math.pow(p,0.85)); /* bas -> haut */
+  planeEl.style.left=x+"px"; planeEl.style.bottom="auto"; planeEl.style.top=y+"px";
+  planeEl.style.transform="rotate("+(-12-18*p)+"deg)";
+  const trail=$("trailPath"); const svg=$("trailSvg");
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  if(p<=0){ trail.setAttribute("d",""); return; }
+  const x0=W*0.02+20, y0=H*0.14+(H-ph-H*0.14-H*0.26)+ph/2;
+  const x1=x+30, y1=y+ph/2;
+  trail.setAttribute("d","M"+x0+" "+y0+" Q"+((x0+x1)/2)+" "+y0+" "+x1+" "+y1);
+}
+
+/* ---- boutons ---- */
+function majBoutons(){
+  const enMises = phase==="betting" && serverNow()<endsAt;
+  betButton.disabled = busy || !enMises || myBet>0 || !token;
+  const peutAnnuler = phase==="betting" && myBet>0 && (endsAt-serverNow())>ANNUL_MS;
+  cancelButton.disabled = busy || !peutAnnuler;
+  cashButton.disabled = busy || !(phase==="flying" && myBet>0 && !cashed);
+  betAmountEl.disabled = myBet>0;
+}
+function setBalance(v){ if(typeof v==="number" && isFinite(v)){ balance=v; updateBalance(); } }
+async function chargerSolde(){
+  if(!token) return;
+  try{
+    const r=await fetch("/api/player/balance?token="+encodeURIComponent(token),{cache:"no-store"}); const d=await r.json();
+    const v=d.points ?? d.balance ?? d.solde ?? (d.player && d.player.points); setBalance(Number(v||0));
+  }catch(e){}
+}
+async function api(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({token},body||{}))});
+  let d={}; try{ d=await r.json(); }catch(e){}
+  return d;
+}
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+  if(betAmountEl.disabled) return;
+  betAmountEl.value=(Number(betAmountEl.value)||0)+Number(b.dataset.add);
+}));
+betButton.addEventListener("click",async()=>{
+  if(busy) return;
+  const mise=Math.floor(Number(betAmountEl.value));
+  if(!(mise>0)){ statusEl.textContent="Entrez une mise valide."; return; }
+  busy=true; majBoutons();
+  try{
+    const d=await api("/api/aviator/miser",{mise});
+    if(d.success){ myBet=mise; cashed=false; currentBetEl.textContent=format(mise); if(d.wallet) setBalance(d.wallet.points); statusEl.textContent="✅ Mise enregistrée : "+format(mise)+" pts"; }
+    else errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Mise refusée.");
+  }catch(e){ errUntil=Date.now()+3500; statusEl.textContent="❌ Serveur injoignable."; }
+  busy=false; majBoutons();
+});
+cancelButton.addEventListener("click",async()=>{
+  if(busy) return; busy=true; majBoutons();
+  try{
+    const d=await api("/api/aviator/annuler");
+    if(d.success){ myBet=0; currentBetEl.textContent="0"; if(d.wallet) setBalance(d.wallet.points); statusEl.textContent="↩ Mise annulée, points remboursés."; }
+    else errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Annulation impossible.");
+  }catch(e){ errUntil=Date.now()+3500; statusEl.textContent="❌ Serveur injoignable."; }
+  busy=false; majBoutons();
+});
+cashButton.addEventListener("click",async()=>{
+  if(busy) return; busy=true; majBoutons();
+  try{
+    const d=await api("/api/aviator/retirer");
+    if(d.success){ cashed=true; if(d.wallet) setBalance(d.wallet.points); statusEl.textContent="💰 Encaissé à "+Number(d.multiplicateur).toFixed(2)+"x : +"+format(d.gain)+" pts"; Sons.jouer("victoire"); }
+    else errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Retrait impossible.");
+  }catch(e){ errUntil=Date.now()+3500; statusEl.textContent="❌ Serveur injoignable."; }
+  busy=false; majBoutons();
+});
+
+/* ---- boucle d'animation ---- */
+function frame(){
+  const now=serverNow();
+  if(phase==="betting"){
+    const reste=Math.max(0,endsAt-now);
+    statusEl.dataset.t=reste;
+    if(Date.now()<errUntil){} else if(!myBet && !busy){ statusEl.textContent="⏳ Décollage dans "+Math.ceil(reste/1000)+" s — placez votre mise"; }
+    else if(myBet && !busy){ statusEl.textContent="✅ Mise : "+format(myBet)+" pts — décollage dans "+Math.ceil(reste/1000)+" s"; }
+    multiplierEl.textContent="1.00x"; setPlane(0);
+  } else if(phase==="flying"){
+    const m=multAt(now-startedAt);
+    multiplierEl.textContent=m.toFixed(2)+"x";
+    potentialEl.textContent=myBet&&!cashed?format(myBet*m):(cashed?potentialEl.textContent:"0");
+    setPlane(Math.min(1,Math.log(Math.max(m,1))/Math.log(10)));
+    if(!cashed && !busy && Date.now()>=errUntil) statusEl.textContent=myBet?"🛫 En vol — encaissez avant le crash !":"🛫 En vol";
+  } else if(phase==="crashed"){
+    setPlane(1);
+  }
+  majBoutons();
+  requestAnimationFrame(frame);
+}
+
+/* ---- connexion temps réel ---- */
+const socket=io({transports:["websocket","polling"]});
+socket.on("connect",()=>{ if(phase==="idle") setEtat("⏱ Connexion...",""); chargerSolde(); });
+socket.on("disconnect",()=>{ setEtat("⚠️ Reconnexion...","crash"); statusEl.textContent="Connexion perdue, reconnexion..."; });
+socket.on("aviator:state",s=>{ applyState(s); majBoutons(); });
+socket.on("aviator:betting",s=>{ applyState(s); majBoutons(); });
+socket.on("aviator:flight",s=>{ applyState(s); Sons.jouer("decollage"); majBoutons(); });
+socket.on("aviator:crash",s=>{
+  syncClock(s); renderHistory(s.history); setTotal(s.total);
+  if(s.manche) $("mancheNum").textContent="#"+s.manche;
+  renderClassement(s.classement||[],true);
+  phase="crashed"; crashValue=s.crashPoint; showCrash(); chargerSolde();
+});
+socket.on("aviator:mises",s=>{ setTotal(s.total); });
+socket.on("aviator:board",s=>{ if(s.classement) renderClassement(s.classement,false); setTotal(s.total); });
+socket.on("walletUpdate",()=>{ chargerSolde(); });
+
+Sons.musique(); chargerSolde(); updateBalance(); majBoutons();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
