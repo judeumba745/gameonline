@@ -1,0 +1,105 @@
+<!DOCTYPE html><html>
+<head><script src="/go-shell.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription - GameOnline</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+.tel-row{margin-bottom:16px} .tel-row select{display:block;width:100%;padding:14px 12px;margin-bottom:10px;border-radius:10px;border:1px solid #00ff66;background:#000;color:#00ff66;font-size:15px;outline:none} .tel-row input{margin-bottom:6px !important} .tel-info{min-height:18px;font-size:13px;font-weight:600;color:#94a3b8}
+.pwd-rules{list-style:none;margin:-4px 0 14px;padding:0;font-size:13px;color:#94a3b8}
+.pwd-rules li::before{content:"○ ";}
+.pwd-rules li.ok{color:#00ff66}
+.pwd-rules li.ok::before{content:"✔ ";}
+</style>
+</head>
+<body>
+  <div class="container">
+    <h2 class="form-title">Créer un compte</h2>
+    <div class="card-dark">
+      <input id="name" type="text" placeholder="Nom" autocomplete="family-name" required>
+      <input id="firstname" type="text" placeholder="Prénom" autocomplete="given-name" required>
+      <input id="email" type="email" placeholder="Gmail (exemple : nom@gmail.com)" autocomplete="email" required>
+      <input id="password" type="password" placeholder="Mot de passe" autocomplete="new-password" required>
+      <ul id="pwdRules" class="pwd-rules">
+        <li id="r-len">6 caractères minimum</li>
+        <li id="r-letter">Une lettre (a)</li>
+        <li id="r-digit">Un chiffre (1)</li>
+        <li id="r-special">Un caractère spécial (@ # ! $)</li>
+      </ul>
+      <div class="tel-row"><select id="phoneCode" aria-label="Indicatif du pays"></select><input id="phone" type="tel" inputmode="tel" placeholder="Numéro Orange Money/Airtel Money" autocomplete="tel-national" required><div id="phoneInfo" class="tel-info"></div></div>
+      <button onclick="register()">S'inscrire</button>
+      <div id="msg" class="msg"></div>
+      <p style="margin-top:15px; text-align:center; color:#94a3b8;">
+        Déjà un compte ? <a href="/login.html" style="color:#00ff66;">Se connecter</a>
+      </p>
+    </div>
+  </div>
+
+<script src="/phone-rules.js"></script>
+<script>
+PhoneRules.monter(document.getElementById('phoneCode'), document.getElementById('phone'), document.getElementById('phoneInfo'));
+function numeroComplet(msg){
+  var r=PhoneRules.verifier(document.getElementById('phoneCode').value, document.getElementById('phone').value);
+  if(!r.ok){ msg.className='msg error'; msg.innerText=r.error; return null; }
+  return r.phone;
+}
+</script>
+<script>
+function regles(p){
+  return { len:p.length>=6, letter:/[A-Za-z]/.test(p), digit:/[0-9]/.test(p), special:/[^A-Za-z0-9]/.test(p) };
+}
+document.getElementById('password').addEventListener('input', function(){
+  var r=regles(this.value);
+  Object.keys(r).forEach(function(k){ document.getElementById('r-'+k).className = r[k] ? 'ok' : ''; });
+});
+async function register() {
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+  const firstname = document.getElementById('firstname').value.trim();
+  const name = document.getElementById('name').value.trim();
+  const msg = document.getElementById('msg');
+  msg.className = 'msg error';
+
+  if (!email || !password || !firstname || !name || !document.getElementById('phone').value.trim()) {
+    msg.innerText = 'Remplis tous les champs';
+    return;
+  }
+  if (!/^[a-z0-9](?:[a-z0-9]|\.(?!\.)){4,28}[a-z0-9]@gmail\.com$/.test(email)) {
+    msg.innerText = 'Entre un Gmail valable (exemple : nom@gmail.com)';
+    return;
+  }
+  const r = regles(password);
+  if (!(r.len && r.letter && r.digit && r.special)) {
+    msg.innerText = 'Mot de passe : 6 caractères minimum avec une lettre, un chiffre et un caractère spécial (ex : @1a)';
+    return;
+  }
+  const phone = numeroComplet(msg);
+  if (!phone) return;
+ 
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email, password, firstname, name, phone })
+    });
+   
+    const data = await res.json();
+   
+    if (data.success) {
+      sessionStorage.removeItem('parisPlayer'); sessionStorage.removeItem('pari'); localStorage.setItem('gameonline_token', data.token);
+      if (data.bonus) sessionStorage.setItem('goBonusAttendu', JSON.stringify({ points: data.bonus.points, depuis: Date.now(), delai: data.bonus.delayMs }));
+      msg.className = 'msg success';
+      msg.innerText = 'Compte créé ! Redirection...';
+      setTimeout(() => window.location = '/tableau.html', 1000);
+    } else {
+      msg.className = 'msg error';
+      msg.innerText = data.error;
+    }
+  } catch (err) {
+    msg.className = 'msg error';
+    msg.innerText = 'Erreur serveur';
+  }
+}
+</script>
+</body>
+</html>
