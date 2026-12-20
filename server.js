@@ -2247,10 +2247,52 @@ function sauverParrain(t){
 })().catch(e=>console.error('Chargement parrainages:',e.message));
 const minuit=(jour,h=0,min=0)=>{ const [y,m,d]=String(jour).split('-').map(Number); return zonedDateTime(y,m,d,h,min); };
 const joueurDe=token=>fullGamePlayers.find(p=>String(p.id)===String(token)&&p.phone);
+/* Photo du bouton d'un tournoi parrainé (envoyée par le parrain, déjà recadrée à la taille du bouton par son téléphone) */
+const parrainPhotos=new Map(); /* id du tournoi -> { mime, buf, maj } */
+const PHOTO_MAX=400*1024;
+function lirePhoto(dataUrl){
+    const m=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/.exec(String(dataUrl||''));
+    if(!m)return null;
+    const buf=Buffer.from(m[2],'base64');
+    if(!buf.length||buf.length>PHOTO_MAX)return null;
+    const jpeg=buf[0]===0xFF&&buf[1]===0xD8&&buf[2]===0xFF, png=buf.slice(0,4).equals(Buffer.from([0x89,0x50,0x4E,0x47])),
+          webp=buf.slice(0,4).toString()==='RIFF'&&buf.slice(8,12).toString()==='WEBP';
+    const mime=jpeg?'image/jpeg':png?'image/png':webp?'image/webp':null;
+    return mime?{mime,buf}:null;
+}
+async function sauverPhotoParrain(id,p){
+    const maj=Date.now();
+    await pool.query('INSERT INTO parrain_photos(id,mime,data,maj) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET mime=EXCLUDED.mime,data=EXCLUDED.data,maj=EXCLUDED.maj',[id,p.mime,p.buf.toString('base64'),maj]);
+    parrainPhotos.set(id,{mime:p.mime,buf:p.buf,maj});
+}
+(async()=>{
+    await databaseReady;
+    await pool.query('CREATE TABLE IF NOT EXISTS parrain_photos(id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, maj BIGINT NOT NULL)');
+    const r=await pool.query('SELECT id,mime,data,maj FROM parrain_photos');
+    r.rows.forEach(x=>parrainPhotos.set(x.id,{mime:x.mime,buf:Buffer.from(x.data,'base64'),maj:Number(x.maj)}));
+})().catch(e=>console.error('Photos parrainage:',e.message));
+app.get('/api/parrain/:id/photo',(req,res)=>{
+    const p=parrainPhotos.get(req.params.id);
+    if(!p)return res.status(404).end();
+    res.set({'Content-Type':p.mime,'Cache-Control':'public, max-age=3600','ETag':'"'+p.maj+'"','X-Content-Type-Options':'nosniff'});
+    if(req.headers['if-none-match']==='"'+p.maj+'"')return res.status(304).end();
+    res.end(p.buf);
+});
+app.post('/api/parrain/:id/photo',async (req,res)=>{
+    const o=joueurDe(req.body.token), t=parrains.find(x=>x.tournamentId===req.params.id);
+    if(!o)return res.status(401).json({error:'Utilisateur non reconnu'});
+    if(!t||String(t.organisateur.id)!==String(o.id))return res.status(403).json({error:'Seul le parrain du tournoi peut changer la photo.'});
+    const p=lirePhoto(req.body.photo);
+    if(!p)return res.status(400).json({error:'Photo invalide ou trop lourde (400 Ko maximum).'});
+    try{ await sauverPhotoParrain(t.tournamentId,p); res.json({success:true,message:'Photo enregistrée.',photo:parrainPhotos.get(t.tournamentId).maj}); }
+    catch(e){ console.error('Photo parrainage:',e.message); res.status(500).json({error:'Erreur serveur'}); }
+});
 app.get('/api/parrain',(req,res)=>{
     res.json({success:true,cout:PARRAIN_COUT,tournois:parrains.filter(t=>t.status==='registration'||t.status==='running').map(t=>({
         id:t.tournamentId,nom:t.nom,fee:t.fee,games:t.games,debut:t.debut,fin:t.fin,lancement:t.lancement,status:t.status,inscrits:t.players.length,
-        bloques:String(t.organisateur.id)===String(req.query.token)?t.players.reduce((n,p)=>n+p.paid,0):null
+        bloques:String(t.organisateur.id)===String(req.query.token)?t.players.reduce((n,p)=>n+p.paid,0):null,
+        moi:String(t.organisateur.id)===String(req.query.token),
+        photo:(parrainPhotos.get(t.tournamentId)||{}).maj||0
     }))});
 });
 app.post('/api/parrain',async (req,res)=>{
@@ -2261,6 +2303,8 @@ app.post('/api/parrain',async (req,res)=>{
     if(!nom||!games.length||!Number.isInteger(fee)||fee<1)return res.status(400).json({error:'Nom, jeux et montant obligatoires.'});
     if(![debut,fin,lancement].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))||fin<debut||lancement<=fin||minuit(lancement)<=new Date())
         return res.status(400).json({error:'Dates invalides : le lancement doit suivre la fin des inscriptions.'});
+    let photo=null;
+    if(req.body.photo){ photo=lirePhoto(req.body.photo); if(!photo)return res.status(400).json({error:'Photo invalide ou trop lourde (400 Ko maximum).'}); }
     if(joinEnCours.has(String(o.id)))return res.status(429).json({error:'Opération en cours.'});
     joinEnCours.add(String(o.id));
     try{
@@ -2269,7 +2313,7 @@ app.post('/api/parrain',async (req,res)=>{
         await spendPoints(o.phone,PARRAIN_COUT,`Organisation du tournoi ${nom}`);
         const t={parrain:true,tournamentId:crypto.randomUUID(),nom,fee,games,debut,fin,lancement,organisateur:{id:o.id,phone:o.phone},
             players:[],matches:[],status:'registration',currentRound:0,winner:null};
-        parrains.push(t); await sauverParrain(t); await emitWalletUpdate(o.phone);
+        parrains.push(t); await sauverParrain(t); if(photo){ try{ await sauverPhotoParrain(t.tournamentId,photo); }catch(e){ console.error('Photo parrainage:',e.message); } } await emitWalletUpdate(o.phone);
         gainGO('parrainage',PARRAIN_COUT,'parrain:'+t.tournamentId);
         res.json({success:true,message:`Tournoi « ${nom} » lancé.`});
     }catch(e){ res.status(400).json({error:e.message}); }finally{ joinEnCours.delete(String(o.id)); }
@@ -2641,14 +2685,18 @@ RÈGLES DES PARIS — décidées UNIQUEMENT par le serveur.
 Le navigateur ne peut plus choisir le résultat ni le multiplicateur.
 Pour changer une règle, modifie seulement cette section.
 ========================================================*/
-const PARI_JEUX = ['aviator', 'loterie', 'cheval', 'voiture'];
+const PARI_JEUX = ['loterie', 'cheval', 'voiture'];
 const PARI_REGLES = {
-    cheval: { choix: ['cheval1', 'cheval2', 'cheval3', 'cheval4'], multiplicateur: 2 },
-    voiture: { choix: ['voiture1', 'voiture2', 'voiture3', 'voiture4'], multiplicateur: 2 },
-    /* Multiplicateur de la mise selon le nombre de boules trouvées (règles actuelles du jeu) */
-    loterie: { multiplicateurs: { 1: 1, 2: 3, 3: 10, 4: 25, 5: 30 } },
-    /* Le crash est tiré par le serveur (centièmes) ; montée = 0.14 par seconde comme dans aviator.html */
-    aviator: { crashMin: 150, crashMax: 155, vitesse: 0.14 }
+    cheval: { choix: ['cheval1', 'cheval2', 'cheval3', 'cheval4'], multiplicateur: 3.6 },
+    voiture: { choix: ['voiture1', 'voiture2', 'voiture3', 'voiture4'], multiplicateur: 3.6 },
+    /* Multiplicateur selon le NOMBRE DE BOULES JOUÉES puis le nombre de boules trouvées (rendement joueur ~85-89 % pour chaque choix) */
+    loterie: { multiplicateurs: {
+        1: { 1: 7 },
+        2: { 1: 1, 2: 51 },
+        3: { 1: 1, 2: 8, 3: 300 },
+        4: { 1: 1, 2: 5, 3: 40, 4: 600 },
+        5: { 1: 1, 2: 3, 3: 14, 4: 120, 5: 1000 }
+    } },
 };
 const LOTERIE_BOULES = 40; /* la loterie se joue de 1 à 40 */
 function tirerLoterie() {
@@ -2715,10 +2763,6 @@ app.post('/api/paris/mise', async (req, res) => {
             bet.boules = choisies;
             bet.tirage = tirerLoterie();
             extra.tirage = bet.tirage;
-        } else if (jeuNom === 'aviator') {
-            const r = PARI_REGLES.aviator;
-            bet.crashPoint = crypto.randomInt(r.crashMin, r.crashMax + 1) / 100;
-            extra.crashPoint = bet.crashPoint;
         }
         await ensureWallet(player);
         const wallet = await spendPoints( player.phone, montant, `Mise ${jeuNom}` );
@@ -2766,26 +2810,9 @@ app.post('/api/paris/resoudre', async (req, res) => {
             resultat = { gagne: gagneServeur, gagnant: bet.gagnant };
         } else if (bet.jeu === 'loterie') {
             const trouvees = bet.boules.filter(n => bet.tirage.includes(n)).length;
-            const mult = PARI_REGLES.loterie.multiplicateurs[trouvees] || 0;
+            const mult = (PARI_REGLES.loterie.multiplicateurs[bet.boules.length] || {})[trouvees] || 0;
             gain = Math.floor(bet.mise * mult);
             resultat = { gagne: trouvees >= 1, matches: trouvees, tirage: bet.tirage };
-        } else if (bet.jeu === 'aviator') {
-            if (gagne) {
-                const mult = Math.floor(Number(multiplicateur) * 100) / 100;
-                const r = PARI_REGLES.aviator;
-                const secondes = (Date.now() - bet.createdAt) / 1000;
-                const maxPossible = 1 + r.vitesse * (secondes + 0.5);
-                if (!Number.isFinite(mult) || mult < 1 || mult > bet.crashPoint || mult > maxPossible) {
-                    /* Retrait impossible : la mise reste ouverte (pas de gain) */
-                    return res.status(400).json({
-                        success: false, error: 'Retrait refusé'
-                    });
-                }
-                gain = Math.floor(bet.mise * mult);
-                resultat = { gagne: true, multiplicateur: mult };
-            } else {
-                resultat = { gagne: false };
-            }
         }
         bet.resolved = true;
         if (!(gain > 0)) gainGO('perdu', bet.mise, 'resoudre:' + betId);
@@ -3787,7 +3814,7 @@ async function loterieRegler() {
             const tickets = await pool.query(`SELECT id, phone, boules, mise, created_at FROM loterie_tickets WHERE tirage = $1 AND statut = 'en_attente'`, [tirage]);
             for (const t of tickets.rows) {
                 const trouvees = t.boules.filter(n => numeros.includes(n)).length;
-                const mult = PARI_REGLES.loterie.multiplicateurs[trouvees] || 0;
+                const mult = (PARI_REGLES.loterie.multiplicateurs[t.boules.length] || {})[trouvees] || 0;
                 const gain = Math.floor(Number(t.mise) * mult);
                 /* Le ticket est marqué AVANT de créditer : impossible de payer deux fois */
                 const maj = await pool.query(

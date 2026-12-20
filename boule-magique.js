@@ -8,9 +8,9 @@ const crypto = require('crypto');
 
 /* ---------- Abonnements ---------- */
 const PLANS = {
-    jour:    { label: '1 jour',    jours: 1,  prix: 5000,   ms: 24 * 3600e3,      reapparaitMs: 60 * 60e3 },   /* la boule revient 1 h avant la fin */
-    semaine: { label: '1 semaine', jours: 7,  prix: 30000,  ms: 7 * 24 * 3600e3,  reapparaitMs: 24 * 3600e3 }, /* la boule revient le dernier jour */
-    mois:    { label: '1 mois',    jours: 30, prix: 100000, ms: 30 * 24 * 3600e3, reapparaitMs: 24 * 3600e3 }  /* la boule revient le dernier jour */
+    jour:    { label: '1 jour',    jours: 1,  prix: 15000,  ms: 24 * 3600e3,      reapparaitMs: 60 * 60e3 },   /* la boule revient 1 h avant la fin */
+    semaine: { label: '1 semaine', jours: 7,  prix: 70000,  ms: 7 * 24 * 3600e3,  reapparaitMs: 24 * 3600e3 }, /* la boule revient le dernier jour */
+    mois:    { label: '1 mois',    jours: 30, prix: 300000, ms: 30 * 24 * 3600e3, reapparaitMs: 24 * 3600e3 }  /* la boule revient le dernier jour */
 };
 
 /* ---------- Réglages des prédictions ---------- */

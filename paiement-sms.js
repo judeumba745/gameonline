@@ -14,6 +14,10 @@ Fonctionnement :
 
 À définir sur Render (Environment) :
    PAIEMENT_SECRET = un long code secret que tu inventes (ex : 40 caractères au hasard)
+   PAIEMENT_NUMERO_VODACOM = ton numéro M-Pesa (ex : 0812345678), pour qu'il ne soit jamais pris pour celui d'un client
+
+VODACOM / M-PESA : installe le même « SMS Forwarder » sur le téléphone qui a la SIM Vodacom, avec la même adresse
+   POST /api/paiement/sms et le même secret. Les SMS de M-Pesa sont lus comme ceux d'Orange Money.
 ========================================================*/
 const crypto = require('crypto');
 
@@ -22,8 +26,9 @@ const REGLAGES = {
     minCdf: 100,                     /* en dessous : refusé */
     maxCdf: 5000000,                 /* au-dessus : refusé (sécurité, à valider à la main) */
     validiteMs: 3 * 24 * 3600e3,     /* un SMS reçu depuis plus de 3 jours ne peut plus être utilisé */
-    numeroMarchand: '891041916',     /* ton numéro (9 derniers chiffres) : jamais pris pour celui du client */
-    expediteurs: ['orangemoney'],    /* seuls les SMS envoyés par ces expéditeurs sont acceptés (nom affiché en haut du SMS, sans espaces ni majuscules).
+    numeroMarchand: '891041916',     /* ton numéro Orange Money (9 derniers chiffres) : jamais pris pour celui du client */
+    numeroMarchandVodacom: String(process.env.PAIEMENT_NUMERO_VODACOM || '').replace(/\D/g, '').slice(-9), /* ton numéro M-Pesa (Vodacom), à mettre dans Render : PAIEMENT_NUMERO_VODACOM */
+    expediteurs: ['orangemoney', 'mpesa', 'vodacom', 'vodacash'],   /* Orange Money + M-Pesa (Vodacom) */    /* seuls les SMS envoyés par ces expéditeurs sont acceptés (nom affiché en haut du SMS, sans espaces ni majuscules).
                                         Un joueur qui t'écrit un faux SMS depuis son numéro est donc refusé. */
     verifierNumeroClient: true,      /* le numéro qui a payé (écrit dans le SMS) doit être le numéro du compte du joueur.
                                         Mets false si tes joueurs paient souvent depuis le téléphone d'un proche. */
@@ -36,6 +41,9 @@ const REGLAGES = {
 /*---------- Lecture d'un SMS de transaction ----------*/
 /* Orange Money RDC : « Vous avez recu 200.00 CDF de 0841482424 NOM . Nouveau solde: 605.00 CDF . Ref: PP260611.1518.B08841 » */
 const TXT_ENTRANT = /^\s*vous avez re[cç]u\s+\d[\s\S]*\bref\s*:\s*PP\d{6}\.\d{4}\.[A-Z0-9]+/i;
+/* M-Pesa (Vodacom RDC) : « ... Vous avez reçu 5000.00 CDF de 0812345678 NOM ... » (le format exact peut varier : on reste souple,
+   mais il faut toujours un montant en CDF + un identifiant de transaction + la formule « vous avez reçu / you have received ») */
+const TXT_ENTRANT_MPESA = /(vous avez re[cç]u|you have received|vous recevez|r[ée]ception de)\s+(?:de\s+)?[\s\S]{0,40}?\d/i;
 const TXT_SORTANT = /vous avez envoy|you have sent|you sent|retrait|withdraw|vous avez pay|achat de cr[ée]dit|vous avez transf/i;
 
 function lireMontant(brut) {
@@ -99,9 +107,9 @@ function lireSms(texte) {
 
     /* --- numéro de celui qui a payé (si le SMS le montre) --- */
     const nums = (t.match(/(?:\+?243|0)?[\s.\-]?([89]\d{8})\b/g) || []).map(x => x.replace(/\D/g, '').slice(-9));
-    res.numero = nums.find(n => n !== REGLAGES.numeroMarchand) || null;
+    res.numero = nums.find(n => n !== REGLAGES.numeroMarchand && n !== REGLAGES.numeroMarchandVodacom) || null;
 
-    res.entrant = TXT_ENTRANT.test(t) && !TXT_SORTANT.test(t);
+    res.entrant = (TXT_ENTRANT.test(t) || (TXT_ENTRANT_MPESA.test(t) && !!res.txId && res.devise === 'CDF')) && !TXT_SORTANT.test(t);
 
     /* date écrite dans la référence (PP260611.1518 = 11/06/2026 à 15h18, heure de Kinshasa) */
     const dm = res.txId && String(candidat).match(/^[A-Za-z]{2}(\d{2})(\d{2})(\d{2})\.?(\d{2})(\d{2})/);
@@ -254,7 +262,7 @@ function installer(ctx) {
                 return res.status(400).json({ success: false, error: 'Aucun texte de SMS trouvé dans la requête', champsRecus: cles });
             }
             const garder = async raison => { await pool.query(`INSERT INTO sms_non_lus (texte, de, raison) VALUES ($1,$2,$3)`, [texte, de, raison]); return res.json({ success: true, enregistre: false, raison }); };
-            /* 1. le SMS doit venir d'Orange Money (et pas d'un joueur qui écrit un faux message) */
+            /* 1. le SMS doit venir d'Orange Money ou de M-Pesa/Vodacom (et pas d'un joueur qui écrit un faux message) */
             const nomDe = de.toLowerCase().replace(/[^a-z0-9]/g, '');
             if (!REGLAGES.expediteurs.includes(nomDe)) return garder('expéditeur non accepté : ' + (de || '(vide)'));
             const sms = lireSms(texte);

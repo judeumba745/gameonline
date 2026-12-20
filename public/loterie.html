@@ -131,12 +131,16 @@ if (!document.referrer || !/paris\.html/i.test(document.referrer)) { window.loca
   <section class="card">
     <label for="amount">Montant de la mise (par ticket)</label>
     <input id="amount" type="number" min="500" max="50000" value="500">
-    <div class="rules">
-      <div class="rule"><strong>×1</strong><span>1 boule</span></div>
-      <div class="rule"><strong>×3</strong><span>2 boules</span></div>
-      <div class="rule"><strong>×10</strong><span>3 boules</span></div>
-      <div class="rule"><strong>×25</strong><span>4 boules</span></div>
-      <div class="rule"><strong>×30</strong><span>5 boules</span></div>
+    <div class="rules" style="display:block">
+      <div style="font-size:13px;margin-bottom:6px;color:#cfe3d4">Gain = mise × multiplicateur, selon le nombre de boules que tu joues puis le nombre trouvées :</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center">
+        <tr style="color:#ffd21a"><th style="text-align:left">Tu joues</th><th>1 trouvée</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+        <tr><td style="text-align:left">1 boule</td><td>×7</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+        <tr><td style="text-align:left">2 boules</td><td>×1</td><td>×51</td><td>–</td><td>–</td><td>–</td></tr>
+        <tr><td style="text-align:left">3 boules</td><td>×1</td><td>×8</td><td>×300</td><td>–</td><td>–</td></tr>
+        <tr><td style="text-align:left">4 boules</td><td>×1</td><td>×5</td><td>×40</td><td>×600</td><td>–</td></tr>
+        <tr><td style="text-align:left">5 boules</td><td>×1</td><td>×3</td><td>×14</td><td>×120</td><td>×1000</td></tr>
+      </table>
     </div>
   </section>
 
