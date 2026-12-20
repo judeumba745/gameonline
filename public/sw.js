@@ -2,7 +2,7 @@
    - l'application s'ouvre toujours (même sans internet, même si le serveur dort) grâce aux pages gardées en cache
    - les données (matchs, points, paris...) sont gardées : on voit la dernière version connue hors connexion
    - dès que le réseau revient, tout est remis à jour par les pages */
-const V = 'v20';
+const V = 'v21';
 const CACHE_STATIC = 'gameonline-static--duel3' + V;
 const CACHE_PAGES  = 'gameonline-pages--duel3' + V;
 const CACHE_API    = 'gameonline-api--duel3' + V;
@@ -19,7 +19,7 @@ const PAGES = [
 ];
 const FICHIERS = [
   '/go-shell.js', '/retrait-suivi.js', '/magic.js', '/phone-rules.js', '/manifest.json', '/dashboard.webmanifest', '/retour.js', '/icon-192.png', '/icon-512.png', '/splash.jpg', '/pwa.js', '/duel-ami.js', '/parrain.js', '/plateau-go.js', '/tournoi-jeu.js',
-  '/style.css', '/style2.css', '/db.js', '/jeu.js', '/morpion.js', '/puissance.js', '/echecs.js',
+  '/style.css', '/style2.css', '/theme-go.css', '/affiche.js', '/tournoi-jeu.js', '/plateau-go.js', '/db.js', '/jeu.js', '/morpion.js', '/puissance.js', '/echecs.js',
   '/socket.io/socket.io.js'
 ];
 
@@ -105,15 +105,19 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  /* ----- pages : affichées tout de suite depuis le cache (déjà téléchargées), mises à jour en arrière-plan ----- */
+  /* ----- pages : le réseau d'abord (toujours la version à jour = plus de vieux style qui s'affiche avant le nouveau),
+           la copie gardée seulement si le réseau est trop lent ou coupé ----- */
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       const cle = clePage(req.url);
       const pages = await caches.open(CACHE_PAGES);
-      const copie = await pages.match(cle);
-      const maj = reseau(req, 8000).then(r => { if (r.ok) pages.put(cle, r.clone()); return r; });
-      if (copie) { e.waitUntil(maj.catch(() => {})); return copie; }
-      try { return await maj; } catch (err) {
+      try {
+        const r = await reseau(new Request(req, { cache: 'no-cache' }), 3500);
+        if (r.ok) pages.put(cle, r.clone());
+        return r;
+      } catch (err) {
+        const copie = await pages.match(cle);
+        if (copie) return copie;
         return (await pages.match(self.location.origin + '/index.html')) ||
                (await caches.match('/offline.html')) ||
                REPLI();
@@ -122,8 +126,22 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  /* ----- fichiers (css, js, images) : cache tout de suite, mis à jour en arrière-plan ----- */
+  /* ----- fichiers : css/js = réseau d'abord (version à jour), images/polices = cache d'abord ----- */
   if (url.pathname.startsWith('/audio/')) return; /* gros fichiers son : réseau direct */
+  const code = /\.(css|js|json|webmanifest|html)$/i.test(url.pathname);
+  if (code) {
+    e.respondWith((async () => {
+      try {
+        const r = await reseau(new Request(req, { cache: 'no-cache' }), 3500);
+        if (r.ok) { const cp = r.clone(); caches.open(CACHE_STATIC).then(ca => ca.put(req, cp)); }
+        return r;
+      } catch (err) {
+        const c = await caches.match(req);
+        return c || new Response('', { status: 504 });
+      }
+    })());
+    return;
+  }
   e.respondWith((async () => {
     const c = await caches.match(req);
     const maj = fetch(req).then(r => {

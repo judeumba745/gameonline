@@ -1224,6 +1224,43 @@ function getHumanWinner(match){
     return winner && !winner.isAI ? winner : null;
 }
 function finishTournamentMatch(match,winner){ return avec(tournoiDuMatch(match),()=>finirMatch(match,winner)); }
+
+/*============================== ABANDON + LIMITE DE 1 MINUTE PAR TOUR ==============================
+   - Celui qui clique « Abandonner » perd le match (et est éliminé).
+   - Celui qui ne joue pas à son tour pendant 1 minute perd aussi.
+   Tout est décidé par le serveur : le navigateur ne fait qu'envoyer la demande. */
+const TURN_LIMIT_MS = 60 * 1000;
+const veilleTour = new Map(); /* matchId -> { sig, depuis } (en mémoire : un redémarrage du serveur ne punit personne) */
+function joueurAuTrait(match){
+    const cur=match.state&&match.state.currentPlayer;
+    return [match.p1,match.p2].find(p=>p&&colorForSide(match,p.id)===cur)||null;
+}
+function forfaitMatch(match,perdantId,raison){
+    if(!match||match.played||match.verrou||match.drawPending||match.bye)return false;
+    const origines=[match.originalP1,match.originalP2];
+    const perdant=origines.find(p=>p&&!p.isAI&&String(p.id)===String(perdantId));
+    const gagnant=origines.find(p=>p&&String(p.id)!==String(perdantId));
+    if(!perdant||!gagnant)return false;
+    match.started=true; match.startedAt=match.startedAt||new Date().toISOString();
+    match.forfeit=String(perdant.id); match.forfeitReason=raison;
+    veilleTour.delete(String(match.id));
+    const txtG=raison==='abandon'?'🏆 Victoire : votre adversaire a abandonné.':'🏆 Victoire : votre adversaire n\'a pas joué pendant 1 minute.';
+    const txtP=raison==='abandon'?'❌ Vous avez abandonné : match perdu, vous êtes éliminé.':'❌ Temps écoulé (1 minute sans jouer) : match perdu, vous êtes éliminé.';
+    envoyerJoueur(gagnant,txtG,match,{tag:'forfait'});
+    envoyerJoueur(perdant,txtP,match,{tag:'forfait'});
+    finishTournamentMatch(match,gagnant.id);
+    return true;
+}
+function controleTour(m){
+    if(m.played||m.bye||!m.started||m.drawPending||m.verrou||!m.state){ veilleTour.delete(String(m.id)); return; }
+    const sig=String(m.state.currentPlayer)+'|'+JSON.stringify(m.state.board);
+    const v=veilleTour.get(String(m.id));
+    if(!v||v.sig!==sig){ veilleTour.set(String(m.id),{sig,depuis:Date.now()}); return; }
+    const p=joueurAuTrait(m);
+    if(!p||p.isAI){ v.depuis=Date.now(); return; }
+    if(Date.now()-v.depuis>=TURN_LIMIT_MS) forfaitMatch(m,p.id,'temps');
+}
+setInterval(()=>{ try{ [tournament,...(parrains||[])].forEach(t=>{ if(t&&t.status==='running') avec(t,()=>t.matches.forEach(controleTour)); }); }catch(e){ console.error('Chrono tour:',e.message); } },2000).unref?.();
 function finirMatch(match,winner){
     if(match.played||match.drawPending||match.verrou)return; /* un match terminé ne se rouvre jamais */
     if(winner==='draw'){
@@ -1270,7 +1307,10 @@ function finirMatch(match,winner){
             ?`⚠️ Round ${match.round} · ${jeu} : personne ne s'est présenté (${g} / ${l}), vainqueur tiré au sort : ${g}.`
             :`✅ Round ${match.round} · ${jeu} : ${g} bat ${l}${match.forfeit?' par forfait':''}.`,'res-'+match.id);
     }
-    io.to(`match-${match.id}`).emit('gameOver',{winner, winnerSide:side, champion:true, winnerName:winnerPlayer?(winnerPlayer.isAI?'IA':nomAffiche(winnerPlayer)):''});
+    io.to(`match-${match.id}`).emit('gameOver',{winner, winnerSide:side, champion:true, reason:match.forfeitReason||'', matchId:match.id, winnerName:winnerPlayer?(winnerPlayer.isAI?'IA':nomAffiche(winnerPlayer)):''});
+    /* le match est fini : on retire tout message « votre match commence » encore affiché chez les joueurs */
+    [match.originalP1,match.originalP2].forEach(p=>{ if(p&&!p.isAI) io.to('u:'+String(p.id)).emit('tournoi:clear',{matchId:match.id}); });
+    veilleTour.delete(String(match.id));
     persistTournament();
     io.emit('dashboardUpdate');
     maybeAdvanceTournament();
@@ -1442,6 +1482,7 @@ io.on('connection', socket => {
         socket.join('u:'+String(p.id));
         const m=prochainMatchDe(p.id); if(!m)return;
         const du=Date.now()>=new Date(m.datetime).getTime();
+        if(du&&m.started) return; /* match déjà en cours : plus de message « commence maintenant » */
         socket.emit('tournoi:notice',{text:messageMatch(m,du?'go':'creation'),matchId:m.id,page:gamePageFor(m.gameType),datetime:m.datetime});
         if(du&&!m.started) m.lastGo=0;
     });
@@ -1525,6 +1566,15 @@ io.on('connection', socket => {
         if((match.gameType==='morpion'&&match.state.board.every(Boolean))||(match.gameType==='puissance4'&&match.state.board.every(r=>r.every(Boolean)))){io.to(`match-${match.id}`).emit('state',{state:match.state,gameType:match.gameType});finishTournamentMatch(match,'draw');return;}
         io.to(`match-${match.id}`).emit('state',{state:match.state,gameType:match.gameType});
         if(aiSide(match)===match.state.currentPlayer)scheduleAIMove(match);
+    });
+
+    socket.on('tournamentResign', ({matchId, token}={}) => {
+        const match=tousMatchs().find(m=>String(m.id)===String(matchId));
+        if(!match||match.played||match.verrou)return socket.emit('tournamentError','Match déjà terminé.');
+        const player=(tournoiDuMatch(match).players||[]).find(p=>String(p.id)===String(token));
+        if(!player||!isPlayerInMatch(match,player.id))return socket.emit('tournamentError','Joueur non autorisé.');
+        if(Date.now()<new Date(match.datetime).getTime())return socket.emit('tournamentError','Le match n\'a pas encore commencé.');
+        forfaitMatch(match,player.id,'abandon');
     });
 
     socket.on('disconnect',()=>{
@@ -3393,6 +3443,35 @@ app.post('/api/admin/banner/add', requireAdmin, async (req, res) => {
 app.post('/api/admin/banner/delete', requireAdmin, async (req, res) => {
     try {
         await pool.query(`DELETE FROM banner_photos WHERE id=$1`, [Number(req.body.id)]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, error: 'Erreur serveur' }); }
+});
+
+/*========================================================AFFICHE DE LANCEMENT (pop-up à l'ouverture du site)========================================================
+   L'admin envoie une affiche depuis le dashboard : tous les joueurs la voient en premier, avec une croix pour la fermer.
+   Une seule affiche active à la fois ; « Retirer » la supprime pour tout le monde. */
+databaseReady.then(()=>pool.query(`CREATE TABLE IF NOT EXISTS affiche_popup (id BIGSERIAL PRIMARY KEY, image TEXT NOT NULL, actif BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`))
+    .catch(e=>console.error('affiche_popup:',e.message));
+app.get('/api/affiche', async (req, res) => {
+    res.set('Cache-Control','no-store');
+    try {
+        const r = await pool.query(`SELECT id, image FROM affiche_popup WHERE actif=TRUE ORDER BY id DESC LIMIT 1`);
+        res.json({ success: true, affiche: r.rows[0] ? { id: Number(r.rows[0].id), image: r.rows[0].image } : null });
+    } catch (e) { res.json({ success: true, affiche: null }); }
+});
+app.post('/api/admin/affiche/set', requireAdmin, async (req, res) => {
+    try {
+        if (!imageValide(req.body.image, 3500000)) return res.status(400).json({ success: false, error: 'Image invalide ou trop lourde' });
+        await pool.query(`UPDATE affiche_popup SET actif=FALSE WHERE actif=TRUE`);
+        await pool.query(`INSERT INTO affiche_popup (image) VALUES ($1)`, [req.body.image]);
+        io.emit('affiche:maj');
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, error: 'Erreur serveur' }); }
+});
+app.post('/api/admin/affiche/stop', requireAdmin, async (req, res) => {
+    try {
+        await pool.query(`UPDATE affiche_popup SET actif=FALSE WHERE actif=TRUE`);
+        io.emit('affiche:maj');
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, error: 'Erreur serveur' }); }
 });

@@ -179,14 +179,22 @@
   toast.style.cssText = 'position:fixed;top:8px;left:8px;right:8px;z-index:100001;background:linear-gradient(135deg,#1b0b3d,#0b1a11);color:#fff;border:1px solid #b985ff;border-radius:12px;padding:10px 12px;font:700 14px/1.4 sans-serif;text-align:center;display:none;box-shadow:0 0 18px rgba(150,90,255,.55)';
   let toastT, allerT, deja = {};
   /* Notifications en haut de l'écran : chacune reste 5 secondes, puis la suivante s'affiche (aucune n'est perdue) */
-  let fileMsg = [], affiche = false;
+  let fileMsg = [], affiche = false, matchAffiche = null;
   function suivantMsg() {
     const t = fileMsg.shift();
-    if (t === undefined) { affiche = false; toast.style.display = 'none'; return; }
-    affiche = true; toast.textContent = '🔮 ' + t; toast.style.display = 'block';
+    if (t === undefined) { affiche = false; matchAffiche = null; toast.style.display = 'none'; return; }
+    affiche = true; matchAffiche = t.matchId || null; toast.textContent = '🔮 ' + t.text; toast.style.display = 'block';
     clearTimeout(toastT); toastT = setTimeout(suivantMsg, 5000);
   }
-  function messageTournoi(t) { if (fileMsg.length < 40) fileMsg.push(t); if (!affiche) suivantMsg(); }
+  function messageTournoi(t, matchId) { if (fileMsg.length < 40) fileMsg.push({ text: t, matchId: matchId || null }); if (!affiche) suivantMsg(); }
+  /* match terminé (abandon, temps écoulé, victoire...) : on retire les messages « votre match commence » qui le concernent */
+  function matchFini(d) {
+    if (!d || !d.matchId) return;
+    fileMsg = fileMsg.filter(m => String(m.matchId) !== String(d.matchId));
+    clearTimeout(allerT); delete deja[d.matchId]; deja[d.matchId] = Date.now() + 3600000;
+    if (matchAffiche && String(matchAffiche) === String(d.matchId)) { clearTimeout(toastT); suivantMsg(); }
+    else if (toast.querySelector('button')) { toast.style.display = 'none'; affiche = false; suivantMsg(); }
+  }
   function auTerrain(g) {
     if (location.search.includes(g.matchId) || deja[g.matchId] > Date.now()) return;
     deja[g.matchId] = Date.now() + 15000;
@@ -200,7 +208,8 @@
     document.body.appendChild(toast); document.head.appendChild(css); document.body.appendChild(box); document.body.appendChild(ask);
     sock = window.io();
     sock.on('connect', () => { if (tk()) { send('duel:hello'); sock.emit('tournoi:hello', { token: tk() }); } });
-    sock.on('tournoi:notice', m => messageTournoi(m.text));
+    sock.on('tournoi:notice', m => messageTournoi(m.text, m.matchId));
+    sock.on('tournoi:clear', matchFini);
     sock.on('tournoi:go', auTerrain);
     sock.on('duel:state', v => {
       ask.style.display = 'none';

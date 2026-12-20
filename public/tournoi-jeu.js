@@ -41,7 +41,14 @@
   '.tj-txt{color:#d9e0e9;font-size:14.5px;line-height:1.5;margin:8px 0}' +
   '.tj-sceau{display:inline-block;margin:6px 0;padding:6px 12px;border-radius:12px;background:#0b1a11;border:1px solid #1c7a3a;color:#9fe7b6;font-size:12.5px;font-weight:700}' +
   '.tj-wait{margin-top:10px;padding:11px;border-radius:14px;background:#0b1a11;border:1.5px dashed #1c7a3a;color:#cfe9d8;font-size:13.5px;font-weight:700}' +
-  '.tj-btn{display:inline-block;margin-top:14px;padding:13px 24px;border:0;border-radius:16px;background:linear-gradient(180deg,#19d65d,#079a3b);color:#fff;font-weight:900;font-size:15px;text-decoration:none;box-shadow:0 0 16px rgba(0,255,102,.5)}';
+  '.tj-btn{display:inline-block;margin-top:14px;padding:13px 24px;border:0;border-radius:16px;background:linear-gradient(180deg,#19d65d,#079a3b);color:#fff;font-weight:900;font-size:15px;text-decoration:none;box-shadow:0 0 16px rgba(0,255,102,.5)}' +
+  '.tj-btn.no{background:linear-gradient(180deg,#3a4350,#222a34);box-shadow:none;margin-left:8px}' +
+  '.tj-btn.red{background:linear-gradient(180deg,#ff5a5a,#c21d1d);box-shadow:0 0 16px rgba(255,80,80,.5)}' +
+  '.tj-chrono{margin:8px auto 0;max-width:260px;text-align:center;font-weight:900;font-size:14px;color:#9fe7b6;background:#0b1a11;border:1.5px solid #1c7a3a;border-radius:14px;padding:6px 12px}' +
+  '.tj-chrono.urgent{color:#ffd0d0;background:#2a0d0d;border-color:#ff6a6a;animation:tjPulse .8s infinite alternate}' +
+  '@keyframes tjPulse{from{box-shadow:0 0 0 rgba(255,80,80,0)}to{box-shadow:0 0 16px rgba(255,80,80,.7)}}' +
+  '.tj-quit{display:block;margin:14px auto 0;padding:11px 22px;border-radius:16px;border:1.5px solid #ff6a6a;background:linear-gradient(180deg,#3a1212,#1a0707);color:#ffb3b3;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer}' +
+  '.tj-quit:disabled{opacity:.4}';
   document.head.appendChild(css);
 
   var root = document.getElementById('tj');
@@ -50,7 +57,8 @@
     '<a class="tj-back" href="/tableau.html">‹ Tableau</a></div>' +
     '<div style="text-align:center"><span class="tj-badge">🏆 Tournoi — ' + NOMS[GAME] + '</span></div>' +
     '<div class="tj-vs" id="tjVs"></div><div class="tj-meta" id="tjMeta">Connexion au serveur…</div>' +
-    '<div class="gp-turn" id="tjTurn">Vérification de l’accès…</div><div id="tjBoard"></div>' +
+    '<div class="gp-turn" id="tjTurn">Vérification de l’accès…</div><div class="tj-chrono" id="tjChrono" style="display:none"></div><div id="tjBoard"></div>' +
+    '<button type="button" class="tj-quit" id="tjQuit">🏳️ Abandonner</button>' +
     '<div class="tj-foot">🛡️ Chaque coup est contrôlé par le serveur · un seul coup par tour</div>' +
     '<div id="tjToast"></div><div id="tjOver"></div>';
   var $ = function (id) { return document.getElementById(id); };
@@ -72,6 +80,31 @@
     $('tjVs').innerHTML = cartes[0] + '<span class="tj-x">VS</span>' + cartes[1];
     $('tjMeta').textContent = match.datetime ? 'Match du ' + fmt(match.datetime) : '';
   }
+  /* Chrono de 60 s par tour : le serveur est le juge, ici on ne fait qu'afficher le temps restant */
+  var LIMITE = 60, finTour = 0, chronoT = null;
+  function remettreChrono() { finTour = Date.now() + LIMITE * 1000; }
+  function majChrono() {
+    var c = $('tjChrono'); if (!c) return;
+    if (!state || locked || fini) { c.style.display = 'none'; return; }
+    var r = Math.max(0, Math.ceil((finTour - Date.now()) / 1000)), moi = monTour();
+    c.style.display = 'block';
+    c.className = 'tj-chrono' + (moi && r <= 15 ? ' urgent' : '');
+    c.textContent = (moi ? '⏱ À toi : ' : '⏳ Adversaire : ') + r + ' s' + (moi ? ' · sinon tu perds' : '');
+  }
+  chronoT = setInterval(majChrono, 500);
+  function demanderAbandon() {
+    if (fini || locked) return;
+    ecran('', '🏳️', 'Abandonner ?',
+      '<div class="tj-txt">Si tu abandonnes, <b>tu perds ce match</b> et tu es éliminé du tournoi.</div>',
+      '<div><button type="button" class="tj-btn red" id="tjQuitOui">Oui, abandonner</button><button type="button" class="tj-btn no" id="tjQuitNon">Continuer</button></div>');
+    $('tjQuitNon').onclick = function () { $('tjOver').style.display = 'none'; };
+    $('tjQuitOui').onclick = function () {
+      this.disabled = true;
+      try { socket.emit('tournamentResign', { matchId: matchId, token: token }); } catch (e) {}
+    };
+  }
+  $('tjQuit').addEventListener('click', demanderAbandon);
+
   function render() {
     if (!state) return;
     entete();
@@ -80,6 +113,7 @@
     if (fini) { t.className = 'gp-turn'; t.textContent = 'Match terminé'; return; }
     if (locked) { t.className = 'gp-turn'; t.textContent = 'En attente du lancement par le serveur…'; return; }
     var m = monTour();
+    majChrono();
     t.className = 'gp-turn' + (m ? ' me' : '');
     t.textContent = m ? '🟢 À toi de jouer' : '⏳ Tour de l’adversaire';
   }
@@ -116,11 +150,29 @@
   function prochain(texte) { var p = $('tjNext'); if (p) p.textContent = texte; }
   function finDeMatch(d) {
     fini = true; locked = true; sel = null; render();
+    try { $('tjQuit').style.display = 'none'; $('tjChrono').style.display = 'none'; } catch (e) {}
     if (d.winner === 'draw') {
       fini = false;
       return ecran('', '🤝', 'Match nul', '<div class="tj-txt">Le serveur recrée automatiquement une nouvelle partie. Reste sur cette page.</div>');
     }
     var gagne = d.winnerSide === side;
+    if (d.reason) {
+      var raison = d.reason === 'abandon' ? 'abandonné' : 'temps';
+      if (gagne) {
+        ecran('gold', '🏆', 'VICTOIRE !',
+          '<div class="tj-txt">' + (raison === 'abandonné' ? 'Ton adversaire a <b>abandonné</b>.' : 'Ton adversaire n’a pas joué pendant <b>1 minute</b>.') + '</div>' +
+          '<div class="tj-sceau">🔒 Victoire enregistrée par le serveur</div>',
+          '<div class="tj-wait" id="tjNext">⏳ Tu attends que le serveur programme ton prochain match. Tu seras prévenu par notification.</div>' +
+          '<a class="tj-btn" href="/tableau.html">Retour au tableau</a>');
+        try { socket.emit('tournoi:hello', { token: token }); } catch (e) {}
+      } else {
+        ecran('', raison === 'abandonné' ? '🏳️' : '⏱️', raison === 'abandonné' ? 'Tu as abandonné' : 'Temps écoulé',
+          '<div class="tj-txt">' + (raison === 'abandonné' ? 'Tu perds ce match et tu es éliminé du tournoi.' : 'Tu n’as pas joué pendant 1 minute : match perdu, tu es éliminé du tournoi.') + '</div>' +
+          '<div class="tj-sceau">🔒 Résultat enregistré par le serveur</div>',
+          '<a class="tj-btn" href="/tableau.html">Retour au tableau</a>');
+      }
+      return;
+    }
     if (gagne) {
       ecran('gold', '🏆', 'CHAMPION !',
         '<div class="tj-txt">Tu remportes ce match' + (d.winnerName ? ', <b>' + h(d.winnerName) + '</b>' : '') + '.</div>' +
@@ -146,17 +198,18 @@
       toast(m); render();
     });
     socket.on('tournamentState', function (d) {
-      match = d; state = d.state; side = d.side || side; locked = !d.started; attente = false;
+      match = d; state = d.state; side = d.side || side; locked = !d.started; attente = false; remettreChrono();
       if (d.started) { fini = false; $('tjOver').style.display = 'none'; }
       render();
     });
     socket.on('matchStarted', function (d) {
-      match = d; state = d.state; locked = false; fini = false; attente = false; sel = null; last = [];
+      match = d; state = d.state; locked = false; fini = false; attente = false; sel = null; last = []; remettreChrono();
+      try { $('tjQuit').style.display = ''; } catch (e) {}
       $('tjOver').style.display = 'none'; render();
       if (d.rematch) toast('🔁 Nouvelle partie : le nul est rejoué');
     });
     socket.on('state', function (d) {
-      last = GOPlateau.dernier(GAME, state && state.board, d.state.board); state = d.state; locked = false; attente = false; sel = null; render();
+      last = GOPlateau.dernier(GAME, state && state.board, d.state.board); state = d.state; locked = false; attente = false; sel = null; remettreChrono(); render();
     });
     socket.on('gameOver', finDeMatch);
     socket.on('opponentLeft', function (d) { toast((d && d.msg) || 'Adversaire déconnecté. Le serveur maintient la partie.'); });

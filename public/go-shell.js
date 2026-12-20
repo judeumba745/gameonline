@@ -41,8 +41,21 @@
   cache.textContent = 'body{opacity:0!important}';
   (doc.head || root).appendChild(cache);
   function reveler() { var c = doc.getElementById('goCache'); if (c) c.remove(); }
-  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(reveler); });
-  else reveler();
+  /* on ne montre la page que lorsque TOUS les fichiers de style sont chargés (sinon on voit l'ancien style quelques secondes) */
+  function stylesPrets() {
+    var l = doc.querySelectorAll('link[rel="stylesheet"]');
+    for (var i = 0; i < l.length; i++) { if (!l[i].sheet) return false; }
+    return true;
+  }
+  function attendreStyles() {
+    var debut = Date.now();
+    (function boucle() {
+      if (stylesPrets() || Date.now() - debut > 2000) requestAnimationFrame(reveler);
+      else setTimeout(boucle, 30);
+    })();
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', attendreStyles);
+  else attendreStyles();
   setTimeout(reveler, 2500); /* sécurité : jamais d'écran noir bloqué */
   window.addEventListener('pageshow', reveler);
 
@@ -308,4 +321,10 @@
   }
 })();
 
-;(function(){var s=document.createElement('script');s.src='/duel-ami.js';document.head.appendChild(s);})();
+;(function(){var s=document.createElement('script');s.src='/duel-ami.js';document.head.appendChild(s);
+  /* ---------- Affiche de lancement (pop-up avec croix, envoyée depuis le dashboard) ---------- */
+  try {
+    var __s = doc.createElement('script'); __s.src = '/affiche.js'; __s.async = true;
+    (doc.head || root).appendChild(__s);
+  } catch (e) {}
+})();
