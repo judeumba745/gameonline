@@ -322,7 +322,7 @@ betButton.addEventListener("click",async()=>{
   try{
     const d=await api("/api/aviator/miser",{mise});
     if(d.success){ myBet=mise; cashed=false; currentBetEl.textContent=format(mise); if(d.wallet) setBalance(d.wallet.points); statusEl.textContent="✅ Mise enregistrée : "+format(mise)+" pts"; }
-    else errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Mise refusée.");
+    else { errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Mise refusée."); }
   }catch(e){ errUntil=Date.now()+3500; statusEl.textContent="❌ Serveur injoignable."; }
   busy=false; majBoutons();
 });
@@ -331,7 +331,7 @@ cashButton.addEventListener("click",async()=>{
   try{
     const d=await api("/api/aviator/retirer");
     if(d.success){ cashed=true; if(d.wallet) setBalance(d.wallet.points); statusEl.textContent="💰 Encaissé à "+Number(d.multiplicateur).toFixed(2)+"x : +"+format(d.gain)+" pts"; if(phase==="flying") Sons.jouer("cashout"); }
-    else errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Retrait impossible.");
+    else { errUntil=Date.now()+3500; statusEl.textContent="❌ "+(d.error||"Retrait impossible."); }
   }catch(e){ errUntil=Date.now()+3500; statusEl.textContent="❌ Serveur injoignable."; }
   busy=false; majBoutons();
 });

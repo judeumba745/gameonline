@@ -112,7 +112,7 @@ Les jeux contre l'IA et les pages de match de tournoi n'ont rien à ajouter : au
       sock.on('magic:prediction', afficher);
       sock.on('magic:status', function (s) { appliquerStatut(s); if (s && s.actif) rejoindre(); });
       sock.on('magic:cashback', function (c) {
-        infoSimple('cashback', 'Remboursement', '💰 +' + pts(c.points) + ' pts rendus (5 % de ta mise ' + (c.jeu || '') + ')');
+        infoSimple('cashback', 'Remboursement', '💰 +' + pts(c.points) + ' pts rendus (3 % de ta mise ' + (c.jeu || '') + ')');
         if (typeof window.chargerPoints === 'function') window.chargerPoints();
       });
     });
@@ -138,7 +138,7 @@ Les jeux contre l'IA et les pages de match de tournoi n'ont rien à ajouter : au
      'Loterie : une sélection de numéros à surveiller, dès 1 heure avant',
      'Tournoi : le favori de chaque match',
      'Paris sportifs : un match étudié chaque heure',
-     '5 % de ta mise remboursés à chaque manche perdue'].forEach(function (t) { ul.appendChild(el('li', null, t)); });
+     '3 % de ta mise remboursés à chaque manche perdue'].forEach(function (t) { ul.appendChild(el('li', null, t)); });
     box.appendChild(ul);
     var plans = el('div'); plans.id = 'mgPlans'; box.appendChild(plans);
     var ok = el('button', null, 'Choisis un abonnement'); ok.id = 'mgOk'; ok.type = 'button'; ok.disabled = true;

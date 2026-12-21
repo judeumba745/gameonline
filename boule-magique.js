@@ -1,5 +1,5 @@
 /*========================================================
-BOULE MAGIQUE — abonnements + prédictions + remboursement 5 %
+BOULE MAGIQUE — abonnements + prédictions + remboursement 3 %
 Installé depuis server.js (même principe que push.js).
 Rien à configurer : les tables se créent toutes seules.
 Pour changer un prix, une durée ou un délai : modifie seulement PLANS et MAGIC ci-dessous.
@@ -15,7 +15,7 @@ const PLANS = {
 
 /* ---------- Réglages des prédictions ---------- */
 const MAGIC = {
-    remboursement: 0.05,            /* 5 % de la mise rendue à chaque manche perdue */
+    remboursement: 0.03,            /* 3 % de la mise rendue à chaque manche perdue */
     aviatorAvantMs: 3000,           /* message 3 s avant le décollage */
     aviatorJuste: 0.7,              /* chaque manche : 70 % de chances que la boule soit juste (≈ 3,5 manches sur 5), 30 % qu'elle se trompe.
                                        Le tirage est indépendant à chaque manche : impossible de prévoir quelle manche sera fausse. */
@@ -237,7 +237,7 @@ function installer(ctx) {
     }, 30000).unref();
 
     /*========================================================
-    REMBOURSEMENT : 5 % de la mise à chaque manche perdue (abonné au moment du pari)
+    REMBOURSEMENT : 3 % de la mise à chaque manche perdue (abonné au moment du pari)
     "ref" est unique par manche : impossible de rembourser deux fois.
     ========================================================*/
     async function rembourser({ phone, mise, ref, jeu, at }) {
@@ -257,7 +257,7 @@ function installer(ctx) {
             const w = await client.query(`UPDATE player_wallets SET points = points + $1, updated_at = CURRENT_TIMESTAMP WHERE phone = $2 RETURNING points`, [montant, phone]);
             if (!w.rowCount) { await client.query('ROLLBACK'); return 0; }
             await client.query(`INSERT INTO point_transactions (phone, type, points, reason) VALUES ($1,'credit',$2,$3)`,
-                [phone, montant, `Remboursement boule magique ${jeu} (5 %)`]);
+                [phone, montant, `Remboursement boule magique ${jeu} (3 %)`]);
             await client.query('COMMIT');
         } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; }
         finally { client.release(); }

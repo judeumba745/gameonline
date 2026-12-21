@@ -3156,7 +3156,7 @@ async function footSettleSlip(slipId) {
     const slip = (await pool.query(`UPDATE foot_slips SET status=$2, settled_at=CURRENT_TIMESTAMP WHERE id=$1 AND status='pending' RETURNING *`, [slipId, nouveau])).rows[0];
     if (!slip) return;
     if (nouveau === 'lost') gainGO('perdu', slip.stake, 'sport:' + slipId);
-    if (nouveau === 'lost' && magic) { /* boule magique : 5 % rendus sur un pari perdu */
+    if (nouveau === 'lost' && magic) { /* boule magique : 3 % rendus sur un pari perdu */
         magic.rembourser({ phone: slip.phone, mise: slip.stake, ref: 'sport:' + slipId, jeu: 'Pari sportif', at: slip.created_at }).catch(e => console.error('Boule magique pari :', e.message));
     }
     if (nouveau === 'won') {
@@ -3905,7 +3905,7 @@ async function loterieRegler() {
                     await emitWalletUpdate(t.phone);
                 }
                 if (maj.rowCount && gain <= 0) gainGO('perdu', t.mise, 'loterie:' + t.id);
-                if (maj.rowCount && gain <= 0 && magic) { /* boule magique : 5 % rendus sur un ticket perdu */
+                if (maj.rowCount && gain <= 0 && magic) { /* boule magique : 3 % rendus sur un ticket perdu */
                     magic.rembourser({ phone: t.phone, mise: t.mise, ref: 'loterie:' + t.id, jeu: 'Loterie', at: t.created_at }).catch(e => console.error('Boule magique loterie :', e.message));
                 }
             }
@@ -4088,7 +4088,7 @@ function aviatorCrash(m) {
     if (aviatorManche !== m || m.phase !== 'flying') return;
     m.phase = 'crashed';
     m.mises.forEach((x, phone) => { if (!x.attente && !x.retire) gainGO('perdu', x.mise, `aviator:${m.uid}:${phone}`); }); /* mises perdues sur ce crash */
-    if (magic) magic.aviatorCrash(m); /* boule magique : 5 % rendus aux abonnés qui perdent */
+    if (magic) magic.aviatorCrash(m); /* boule magique : 3 % rendus aux abonnés qui perdent */
     aviatorHistorique.unshift(m.crashPoint);
     if (aviatorHistorique.length > 30) aviatorHistorique.length = 30;
     io.emit('aviator:crash', { serverNow: Date.now(), history: aviatorHistorique.slice(0, 12), crashPoint: m.crashPoint, classement: aviatorClassement(m, true), total: aviatorTotalMises(m), manche: m.num });
