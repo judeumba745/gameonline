@@ -1106,14 +1106,18 @@ function createRoundMatches(players, round, datetime) {
             connectedPlayers:new Set(), aiReplaced:[]
         });
     }
+    /* Un même joueur ne doit jamais avoir deux matchs dans la même heure, quel que soit le championnat
+       (tournoi principal ou tournoi de parrainage) : on décale le match jusqu'au premier créneau libre pour ses DEUX joueurs,
+       afin qu'il puisse jouer toutes ses manches. */
+    const ECART_MATCH_MS=60*60000;
     const occupe=new Map();
-    tousMatchs().filter(m=>!m.played&&!m.bye).forEach(m=>[m.originalP1,m.originalP2].forEach(p=>{
-        if(!p)return; const k=String(p.id); if(!occupe.has(k))occupe.set(k,[]); occupe.get(k).push(new Date(m.datetime).getTime());
-    }));
+    const noter=(p,t)=>{ if(!p||p.isAI)return; const k=String(p.id); if(!occupe.has(k))occupe.set(k,[]); occupe.get(k).push(t); };
+    tousMatchs().filter(m=>!m.played&&!m.bye).forEach(m=>{ const t=new Date(m.datetime).getTime(); noter(m.originalP1,t); noter(m.originalP2,t); });
     const heureLibre=(a,b)=>{
         const prises=[...(occupe.get(String(a.id))||[]),...(occupe.get(String(b.id))||[])];
         let t=new Date(datetime).getTime();
-        while(prises.some(x=>Math.abs(x-t)<30*60000)) t+=30*60000;
+        while(prises.some(x=>Math.abs(x-t)<ECART_MATCH_MS)) t+=30*60000;
+        noter(a,t); noter(b,t);
         return new Date(t).toISOString();
     };
     /* On apparie les joueurs voisins dans le classement (niveaux proches). */
@@ -1937,6 +1941,8 @@ app.get( '/api/player/balance', async (req, res) => {
     });
 });
 /*========================================================DONNER DES POINTS À UN JOUEURADMIN========================================================*/
+/* Service client : messages + appel vocal entre les joueurs et le dashboard */
+require('./service-client')({ app, io, pool, requireAdmin, ADMIN_KEY, findPlayerByToken, normalizePhone });
 app.post( '/api/admin/points/add', requireAdmin, async (req, res) => {
     try {
         const {
@@ -2275,8 +2281,18 @@ schedule.scheduleJob({hour:0,minute:0,dayOfWeek:6,tz:TOURNAMENT_TIMEZONE},()=>{
   puis le gagnant reçoit son prix et l'organisateur sa commission. */
 const PARRAIN_COUT=50000;
 var parrains=[]; /* var : lu par le tick dès le démarrage */
-function avec(t,fn){ const avant=tournament; tournament=t; try{ return fn(); } finally{ tournament=avant; } }
-function tousMatchs(){ return [tournament,...(parrains||[])].flatMap(t=>t.matches); }
+var tournoiPrincipal=null; /* tournoi principal, gardé de côté pendant qu'on travaille sur un tournoi de parrainage */
+function avec(t,fn){
+    const avant=tournament, ancienPrincipal=tournoiPrincipal;
+    if(!(parrains||[]).includes(avant)) tournoiPrincipal=avant;
+    tournament=t;
+    try{ return fn(); } finally{ tournament=avant; tournoiPrincipal=ancienPrincipal; }
+}
+function tousMatchs(){
+    const ts=new Set([tournament,...(parrains||[])]);
+    if(tournoiPrincipal) ts.add(tournoiPrincipal);
+    return [...ts].flatMap(t=>t.matches||[]);
+}
 function tournoiDuMatch(m){ return (parrains||[]).find(t=>t.matches.includes(m))||tournament; }
 function sauverParrain(t){
     t._q=(t._q||Promise.resolve()).then(()=>pool.query(

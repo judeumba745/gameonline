@@ -61,7 +61,7 @@
 })();
 </script><script>Sons.musique();</script><div class="go-top">
 <div class="go-header"><div class="go-logo"><span class="go-k">K</span><div><div class="go-brand">GAME<b>ONLINE</b></div><div class="go-sub">Paris &amp; Jeux en Direct</div></div></div>
-<div class="go-hr"><button type="button" id="goBell" class="go-bell" aria-label="Notifications"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="goBellBadge" class="go-badge" style="display:none">0</span></button>
+<div class="go-hr"><button type="button" id="goSupport" class="go-bell" aria-label="Service client" title="Service client"><span style="font-size:24px;line-height:1">🎧</span></button><button type="button" id="goBell" class="go-bell" aria-label="Notifications"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="goBellBadge" class="go-badge" style="display:none">0</span></button>
 <button type="button" id="goProfilBtn" class="go-prof" aria-label="Profil"><img id="goProfImg" alt="" style="display:none"><svg id="goProfIco" viewBox="0 0 24 24" width="30" height="30" fill="#04120a"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><i class="go-dot"></i></button></div></div>
 <div class="go-row"><div class="go-pill-jeux"><span class="go-pad">🎮</span> JEUX</div>
 <div class="solde go-solde"><span class="go-coins">🪙</span><div><small>Mes points</small><strong id="solde"><span class="points-chargement">Chargement...</span></strong></div></div></div>
@@ -264,13 +264,23 @@ footer{color:#6f8a77}
   function $(id){return document.getElementById(id);}
   var tx=[];
   function quand(d){return new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:TZ});}
+  function motif(t){
+    var r=String(t.reason||'').trim();
+    if(/^Bonus de bienvenue/i.test(r)) return 'le bonus de bienvenue';
+    if(/Orange Money/i.test(r)) return 'votre paiement Orange Money';
+    if(/^Parrainage/i.test(r)) return 'le parrainage : '+r.replace(/^Parrainage\s*:\s*/i,'');
+    if(/^Retrait de points \(admin\)/i.test(r)) return 'un retrait effectué par l\u2019administrateur';
+    if(/^Retrait de points/i.test(r)) return 'votre demande de retrait';
+    if(/^Remboursement/i.test(r)) return r.replace(/^Remboursement\s*:?\s*/i,'')||'un remboursement';
+    return r.replace(/\s*slip_[\w-]+/i,'').trim()||'une opération sur votre compte';
+  }
   function ligne(t){
-    var p=fmt(t.points)+' pts', jeu=t.jeu?(' dans '+esc(t.jeu)):'', ic, txt;
-    if(t.kind==='gain'){ ic='🏆'; txt='Vous avez gagné <b class="g">'+p+'</b>'+jeu; }
-    else if(t.kind==='retrait'){ ic='💸'; txt='Vous avez retiré <b class="r">'+p+'</b>'; }
-    else if(t.kind==='credit'){ ic='✅'; txt='Vous avez réussi à obtenir <b class="g">'+p+'</b>'; }
-    else if(t.kind==='remboursement'){ ic='↩️'; txt='Remboursement de <b class="y">'+p+'</b>'; }
-    else if(t.kind==='mise'){ ic='🎯'; txt='Vous avez misé <b class="y">'+p+'</b>'+(t.jeu?' sur '+esc(t.jeu):''); }
+    var p=fmt(t.points)+' pts', m=esc(motif(t)), jeu=t.jeu?esc(t.jeu):m, ic, txt;
+    if(t.kind==='gain'){ ic='🏆'; txt='Vous avez reçu <b class="g">'+p+'</b> pour votre gain : '+jeu; }
+    else if(t.kind==='retrait'){ ic='💸'; txt='Vous avez retiré <b class="r">'+p+'</b> pour : '+m; }
+    else if(t.kind==='credit'){ ic='✅'; txt='Vous avez reçu <b class="g">'+p+'</b> pour : '+m; }
+    else if(t.kind==='remboursement'){ ic='↩️'; txt='Vous avez reçu <b class="y">'+p+'</b> de remboursement pour : '+m; }
+    else if(t.kind==='mise'){ ic='🎯'; txt='Vous avez dépensé <b class="y">'+p+'</b> pour : '+jeu; }
     else { ic='•'; txt=esc(t.reason||'Transaction')+' : <b class="y">'+p+'</b>'; }
     return '<div class="go-tx"><span class="ic">'+ic+'</span><div><div>'+txt+'</div><div class="d">'+esc(quand(t.createdAt))+'</div></div></div>';
   }
@@ -337,5 +347,5 @@ footer{color:#6f8a77}
 })();
 </script>
 
-<script src="/retrait-suivi.js"></script>
+<script src="/retrait-suivi.js"></script><script src="/support-client.js"></script>
 <link rel="stylesheet" href="/theme-go.css"></body></html>
