@@ -26,7 +26,7 @@
         <li id="r-digit">Un chiffre (1)</li>
         <li id="r-special">Un caractère spécial (@ # ! $)</li>
       </ul>
-      <div class="tel-row"><select id="phoneCode" aria-label="Indicatif du pays"></select><input id="phone" type="tel" inputmode="tel" placeholder="Numéro Orange Money/Airtel Money" autocomplete="tel-national" required><div id="phoneInfo" class="tel-info"></div></div>
+      <div class="tel-row"><select id="phoneCode" aria-label="Indicatif du pays"></select><input id="phone" type="tel" inputmode="tel" placeholder="Numéro Orange, Vodacom ou Airtel" autocomplete="tel-national" required><div id="phoneInfo" class="tel-info"></div></div>
       <button onclick="register()">S'inscrire</button>
       <div id="msg" class="msg"></div>
       <p style="margin-top:15px; text-align:center; color:#94a3b8;">
@@ -41,7 +41,7 @@ PhoneRules.monter(document.getElementById('phoneCode'), document.getElementById(
 function numeroComplet(msg){
   var r=PhoneRules.verifier(document.getElementById('phoneCode').value, document.getElementById('phone').value);
   if(!r.ok){ msg.className='msg error'; msg.innerText=r.error; return null; }
-  if(!/^\+?243(80|84|85|89)\d{7}$/.test(r.phone)){ msg.className='msg error'; msg.innerText='Pour le moment, il faut un numéro Orange RD Congo (080, 084, 085 ou 089).'; return null; }
+  if(!/^\+?243(?:8[0-5]|89|9[789])\d{7}$/.test(r.phone)){ msg.className='msg error'; msg.innerText='Il faut un numéro Orange, Vodacom ou Airtel RD Congo.'; return null; }
   return r.phone;
 }
 </script>

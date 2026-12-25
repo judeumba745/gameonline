@@ -1,6 +1,6 @@
 /* Duels entre amis : mises, invitations, parties en temps réel. Tout est vérifié côté serveur. */
 const crypto = require('crypto');
-const TERRAIN = 500, PREP = 5 * 60e3, TOUR = 3 * 60e3, INVIT = 30 * 60e3;
+const TERRAIN = 500, PREP = 2 * 60e3, TOUR = 3 * 60e3, INVIT = 30 * 60e3;
 
 exports.installer = ({ gainGO, app, io, pool, databaseReady, findPlayerByToken, normalizePhone, emitWalletUpdate, players, E }) => {
   const duels = new Map();

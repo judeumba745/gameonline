@@ -83,7 +83,7 @@ Les jeux contre l'IA et les pages de match de tournoi n'ont rien à ajouter : au
     if (m.texte) d.appendChild(el('div', 'mg-tx', m.texte));
     (m.lignes || []).forEach(function (l) { d.appendChild(el('div', 'mg-li', l)); });
     if (m.analyse) d.appendChild(el('div', 'mg-an', m.analyse));
-    if (m.closable) {
+    {
       var x = el('button', 'mg-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
       x.addEventListener('click', function () { clearTimeout(d._t); retirer(d); });
       d.appendChild(x);

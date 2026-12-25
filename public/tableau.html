@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><script src="/go-shell.js"></script><link rel="preload" href="/theme-go.css" as="style"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Tableau</title><style>body { background: #000; color: #fff; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;}.top-nav { background: #0a0a0a; border-bottom: 2px solid #00ff66; position: sticky; top: 0; z-index: 100;}.nav-icons { display: flex; justify-content: space-around;}.nav-item { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; cursor: pointer;}.nav-item:hover,.nav-item.active { background: #1a1a1a; color: #00ff66;}.nav-item.active { border-bottom: 3px solid #00ff66;}.nav-item svg { width: 22px; height: 22px; fill: currentColor;}.nav-item span { font-size: 12px; font-weight: 600;}.badge { display: none;}.content { padding: 16px;}.tab-content { display: none;}.tab-content.active { display: block;}.card { background: #121212; border: 1px solid #1f1f1f; border-radius: 10px; padding: 14px; margin-bottom: 12px;}.btn { background: #00ff66; color: #000; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; margin-top: 8px; cursor: pointer;}.error { color: #ff3040; text-align: center; padding: 20px;}.game-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px;}.game-card { background: #1a1a1a; border: 1px solid #00ff66; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600;}.game-card:hover { background: #00ff66; color: #000;}.game-badge { font-size: 11px; background: #1a1a1a; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; color: #00ff66;}#logout-btn { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 300px; background: #ff3040; color: #fff; border: none; border-radius: 8px; padding: 12px; font-weight: bold; cursor: pointer; z-index: 1000;}#pointsJoueur { position: fixed; right: 20px; bottom: 20px; background: #121212; border: 1px solid #00ff66; color: #00ff66; padding: 10px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; z-index: 9999;}/*========================================================ACHETER DES POINTS========================================================*/#acheterPointsBtn { position: fixed; right: 20px; bottom: 75px; background: #00ff66; color: #000; border: none; border-radius: 10px; padding: 11px 16px; font-weight: bold; cursor: pointer; z-index: 9999; box-shadow: 0 0 12px rgba(0,255,102,0.35);}#acheterPointsBtn:hover { background: #00cc55;}/*========================================================FENÊTRE ACHAT POINTS========================================================*/#achatPointsModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 20000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;}.achat-box { width: 100%; max-width: 390px; background: #121212; border: 1px solid #00ff66; border-radius: 14px; padding: 20px; box-sizing: border-box; text-align: center; box-shadow: 0 0 25px rgba(0,255,102,0.2);}.achat-box h2 { color: #00ff66; margin-top: 0; margin-bottom: 12px;}.achat-info { color: #bbb; font-size: 13px; line-height: 1.5;}.achat-method { background: #1a1a1a; border-radius: 10px; padding: 14px; margin: 10px 0; text-align: left; border: 1px solid #292929;}.achat-method strong { display: block; color: #00ff66; margin-bottom: 6px;}.achat-numero { font-size: 18px; font-weight: bold; letter-spacing: 1px; color: #fff;}.achat-close { background: #ff3040; color: #fff; border: none; border-radius: 8px; padding: 11px; width: 100%; margin-top: 10px; font-weight: bold; cursor: pointer;}.achat-close:hover { background: #d92635;}</style><style>
+<!DOCTYPE html><html><head><script src="/go-shell.js"></script><style id="goAttente">html:not(.go-pret){background:#000}html:not(.go-pret) body{opacity:0!important}html:not(.go-pret)::after{content:'GameOnline…';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd21a;font:900 24px sans-serif;background:#000;z-index:2147483000}</style><script>setTimeout(function(){document.documentElement.classList.add('go-pret')},20000)</script><link rel="preload" href="/theme-go.css" as="style"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Tableau</title><style>body { background: #000; color: #fff; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;}.top-nav { background: #0a0a0a; border-bottom: 2px solid #00ff66; position: sticky; top: 0; z-index: 100;}.nav-icons { display: flex; justify-content: space-around;}.nav-item { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; cursor: pointer;}.nav-item:hover,.nav-item.active { background: #1a1a1a; color: #00ff66;}.nav-item.active { border-bottom: 3px solid #00ff66;}.nav-item svg { width: 22px; height: 22px; fill: currentColor;}.nav-item span { font-size: 12px; font-weight: 600;}.badge { display: none;}.content { padding: 16px;}.tab-content { display: none;}.tab-content.active { display: block;}.card { background: #121212; border: 1px solid #1f1f1f; border-radius: 10px; padding: 14px; margin-bottom: 12px;}.btn { background: #00ff66; color: #000; border: none; padding: 10px; border-radius: 6px; width: 100%; font-weight: bold; margin-top: 8px; cursor: pointer;}.error { color: #ff3040; text-align: center; padding: 20px;}.game-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px;}.game-card { background: #1a1a1a; border: 1px solid #00ff66; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600;}.game-card:hover { background: #00ff66; color: #000;}.game-badge { font-size: 11px; background: #1a1a1a; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; color: #00ff66;}#logout-btn { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 300px; background: #ff3040; color: #fff; border: none; border-radius: 8px; padding: 12px; font-weight: bold; cursor: pointer; z-index: 1000;}#pointsJoueur { position: fixed; right: 20px; bottom: 20px; background: #121212; border: 1px solid #00ff66; color: #00ff66; padding: 10px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; z-index: 9999;}/*========================================================ACHETER DES POINTS========================================================*/#acheterPointsBtn { position: fixed; right: 20px; bottom: 75px; background: #00ff66; color: #000; border: none; border-radius: 10px; padding: 11px 16px; font-weight: bold; cursor: pointer; z-index: 9999; box-shadow: 0 0 12px rgba(0,255,102,0.35);}#acheterPointsBtn:hover { background: #00cc55;}/*========================================================FENÊTRE ACHAT POINTS========================================================*/#achatPointsModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 20000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;}.achat-box { width: 100%; max-width: 390px; background: #121212; border: 1px solid #00ff66; border-radius: 14px; padding: 20px; box-sizing: border-box; text-align: center; box-shadow: 0 0 25px rgba(0,255,102,0.2);}.achat-box h2 { color: #00ff66; margin-top: 0; margin-bottom: 12px;}.achat-info { color: #bbb; font-size: 13px; line-height: 1.5;}.achat-method { background: #1a1a1a; border-radius: 10px; padding: 14px; margin: 10px 0; text-align: left; border: 1px solid #292929;}.achat-method strong { display: block; color: #00ff66; margin-bottom: 6px;}.achat-numero { font-size: 18px; font-weight: bold; letter-spacing: 1px; color: #fff;}.achat-close { background: #ff3040; color: #fff; border: none; border-radius: 8px; padding: 11px; width: 100%; margin-top: 10px; font-weight: bold; cursor: pointer;}.achat-close:hover { background: #d92635;}</style><style>
 #barreBoutons{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;justify-content:center;align-items:flex-end;gap:8px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(0,0,0,.95) 55%,rgba(0,0,0,0));pointer-events:none;box-sizing:border-box}
 #barreBoutons>*{pointer-events:auto}
 #barreBoutons button,#barreBoutons #pointsJoueur{position:static;transform:none;left:auto;right:auto;bottom:auto;width:54px;height:54px;max-width:none;margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;box-sizing:border-box;cursor:pointer;font-weight:bold;flex:0 0 auto;z-index:auto;font-family:inherit}
@@ -76,7 +76,7 @@
   };
 })();
 </script><!--========================================================NAVIGATION========================================================--><div class="go-header"><div class="go-logo"><span class="go-k">K</span><div><div class="go-brand">GAME<b>ONLINE</b></div><div class="go-sub">Paris &amp; Jeux en Direct</div></div></div><div class="go-hr"><button type="button" id="goInstall" class="go-install" aria-label="Télécharger l'application" title="Télécharger l'application"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button><button type="button" id="goSupport" class="go-bell" aria-label="Service client" title="Service client"><span style="font-size:24px;line-height:1">🎧</span></button><button type="button" id="goBell" class="go-bell" aria-label="Notifications"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="goBellBadge" class="go-badge" style="display:none">0</span></button><button type="button" id="goProfilBtn" class="go-prof" aria-label="Profil"><img id="goProfImg" alt="" style="display:none"><svg id="goProfIco" viewBox="0 0 24 24" width="30" height="30" fill="#04120a"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></button></div></div>
-<div class="top-nav"> <div class="nav-icons"> <!-- PROGRAMME --> <div class="nav-item active" onclick="showTab('programme', this)" > <span class="nav-cup">📅</span> <span>Programme</span> </div> <!-- LIVE --> <div class="nav-item" onclick="showTab('live', this)" > <span class="nav-cup">📺</span> <span>Live</span> </div> <!-- IA --> <div class="nav-item" onclick="showTab('ia', this)" > <span class="nav-cup">🤖</span> <span>IA</span> </div> <div class="nav-item" onclick="showTab('ami', this)"> <span class="nav-cup">⚔️</span> <span>Challenge</span> </div> <!-- TOURNOI --> <div class="nav-item nav-tn" onclick="showTab('tournoi', this)" aria-label="Tournoi" > <span class="nav-cup">🏆</span> </div> <!-- PARIS --> <div class="nav-item" onclick="ouvrirParis()" > <span class="nav-cup">💰</span> <span>Paris</span> </div> </div></div><!--========================================================DECONNEXION========================================================--><!--========================================================CONTENU========================================================--><div id="barreBoutons">
+<div class="top-nav"> <div class="nav-icons"> <!-- PROGRAMME --> <div class="nav-item active" onclick="showTab('programme', this)" > <span class="nav-cup">📅</span> <span>Paris sportifs</span> </div> <!-- LIVE --> <div class="nav-item" onclick="showTab('live', this)" > <span class="nav-cup">📺</span> <span>Live</span> </div> <!-- IA --> <div class="nav-item" onclick="showTab('ia', this)" > <span class="nav-cup">🤖</span> <span>IA</span> </div> <div class="nav-item" onclick="showTab('ami', this)"> <span class="nav-cup">⚔️</span> <span>Challenge</span> </div> <!-- TOURNOI --> <div class="nav-item nav-tn" onclick="showTab('tournoi', this)" aria-label="Tournoi" > <span class="nav-cup">🏆</span> </div> <!-- PARIS --> <div class="nav-item" onclick="ouvrirParis()" > <span class="nav-cup">💰</span> <span>Paris</span> </div> </div></div><!--========================================================DECONNEXION========================================================--><!--========================================================CONTENU========================================================--><div id="barreBoutons">
 <button id="btnSon" type="button" onclick="basculerSon()" aria-label="Son"><span class="bb-i" id="btnSonIcone">🔊</span><span class="bb-l" id="btnSonLabel">Son</span></button>
 <button id="acheterPointsBtn" onclick="ouvrirAchatPoints()" aria-label="Acheter des points"><span class="bb-i">💰</span><span class="bb-l">Acheter</span></button>
 <button id="btnMesParis" type="button" onclick="ouvrirMesParis()" aria-label="Voir mes paris"><span class="bb-i">🎫</span><span class="bb-l">Mes paris</span></button>
@@ -143,7 +143,7 @@ $('tnGo').onclick=async function(){var b=this,jeux=choix(),m=$('tnMsg'),token=lo
 if(!token){location='/login.html';return}b.disabled=true;m.style.color='#ccc';m.textContent='Inscription...';
 try{var r=await fetch('/api/tournament/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token,games:jeux})});var d=await r.json();
 m.style.color=r.ok?'#2dff7a':'#ff6a6a';m.textContent=d.message||d.error||'Réponse serveur'}catch(e){m.style.color='#ff6a6a';m.textContent='Serveur injoignable'}b.disabled=false}})();</script>
-</div></div><!--========================================================ACHETER DES POINTS========================================================--><!--========================================================FENÊTRE ACHAT POINTS========================================================--><div id="achatPointsModal" onclick="fermerAchatPoints(event)"> <div class="achat-box"> <h2> 💰 Acheter des points </h2> <p class="achat-info"> 1️⃣ Envoie ton argent (en <b>CDF</b>) à ce numéro avec Orange Money, Airtel Money ou M-Pesa. <b>1 CDF = 1 point</b> (minimum 100). </p> <div class="achat-method"> <strong> 🟠 Orange Money </strong> <div class="achat-numero achat-copiable" id="achatNumero" role="button" tabindex="0" onclick="copierNumeroAchat()" title="Toucher pour copier"> +243 891041916 </div> <div class="achat-copie-info" id="achatCopieInfo">📋 Touchez le numéro pour le copier</div> </div> <p class="achat-info"> 2️⃣ Copie le message de transaction que tu reçois après ton paiement, colle-le ici : les points arrivent tout de suite. </p>
+</div></div><!--========================================================ACHETER DES POINTS========================================================--><!--========================================================FENÊTRE ACHAT POINTS========================================================--><div id="achatPointsModal" onclick="fermerAchatPoints(event)"> <div class="achat-box"> <h2> 💰 Acheter des points </h2> <p class="achat-info" style="color:#ffb347;font-weight:700">⚠️ Les achats sont disponibles pour le moment seulement avec Orange Money.</p> <p class="achat-info"> 1️⃣ Envoie ton argent (en <b>CDF</b>) à ce numéro avec Orange Money. <b>1 CDF = 1 point</b> (minimum 100). </p> <div class="achat-method"> <strong> 🟠 Orange Money </strong> <div class="achat-numero achat-copiable" id="achatNumero" role="button" tabindex="0" onclick="copierNumeroAchat()" title="Toucher pour copier"> +243 891041916 </div> <div class="achat-copie-info" id="achatCopieInfo">📋 Touchez le numéro pour le copier</div> </div> <p class="achat-info"> 2️⃣ Copie le message de transaction que tu reçois après ton paiement, colle-le ici : les points arrivent tout de suite. </p>
 <textarea id="achatSms" rows="4" placeholder="Colle ici le message de transaction" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
 <div class="achat-row"><button type="button" class="achat-coller" onclick="collerSmsAchat()">📋 Coller</button></div>
 <div class="achat-msg" id="achatMsg"></div>
@@ -251,8 +251,8 @@ function copierNumeroAchat() {
   }
   function montrer() {
     var t = document.getElementById('goBonusToast'); if (!t) return;
-    t.textContent = '🎁 Bonus de bienvenue : +' + Number(b.points).toLocaleString('fr-FR') + ' points !';
-    t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 5000);
+    t.textContent = '🎁 Bonus de bienvenue : +' + Number(b.points).toLocaleString('fr-FR') + ' points !  ✕';
+    t.onclick = function () { t.classList.remove('show'); }; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 5000);
   }
   lire().then(function (avant) {
     var essais = 0;
@@ -439,7 +439,7 @@ function copierNumeroAchat() {
   window.prFermer=function(){ var m=document.getElementById('prModal'); if(m) m.classList.remove('open'); };
   function toast(t){
     var e=document.getElementById('prToast'); if(!e) return;
-    e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove('show');},4500);
+    e.textContent=t+'  ✕'; e.style.cursor='pointer'; e.onclick=function(){e.classList.remove('show')}; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove('show');},4500);
   }
   function dessinerSlip(){
     var el=document.getElementById('prSlip'); if(!el) return;
@@ -1056,6 +1056,7 @@ document.addEventListener('go-reconnecte',function(){ envoyerFile(); chargerProg
 <div id="retraitModal">
   <div class="rt-box">
     <h2>💸 Retirer des points</h2>
+    <div style="color:#ffb347;font-weight:700;font-size:13px;margin-bottom:10px">⚠️ Les retraits sont disponibles pour le moment seulement avec Orange Money.</div>
     <div class="rt-dispo">Disponible : <strong id="rtDispo">…</strong></div>
     <input type="number" id="rtMontant" min="1" step="1" placeholder="Nombre de points à retirer" inputmode="numeric">
     <div class="rt-msg" id="rtMsg"></div>
@@ -1620,4 +1621,139 @@ html body #duelList .dl-row button{background:linear-gradient(180deg,#19d65d,#07
 html body .go-ia-card{border-radius:22px}
 html body .go-ia-card b{font-style:italic;font-weight:900}
 </style>
-<link rel="stylesheet" href="/theme-go.css"></body></html>
+<link rel="stylesheet" href="/theme-go.css"><style id="styleGauche">
+:root{--gw:108px}
+html body{background:#08080d;padding:0 0 0 var(--gw)!important;margin:0}
+#goSide{position:fixed;left:0;top:0;bottom:0;width:var(--gw);z-index:9999;background:#14141f;overflow-y:auto;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 6px 20px;display:flex;flex-direction:column;gap:2px}
+html body #goSide .go-header,html body #goSide .top-nav,html body #goSide #barreBoutons{position:static;display:block;width:auto;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;pointer-events:auto}
+html body #goSide .go-logo{display:block;text-align:center;margin:14px 0 10px}
+html body #goSide .go-sub{display:none}
+html body #goSide .go-brand{font-size:13px}
+html body #goSide .go-brand b{color:#e5383b}
+html body #goSide .nav-icons,html body #goSide .go-hr{display:flex;flex-direction:column;align-items:stretch;gap:2px;background:none;border:0;box-shadow:none;padding:0;margin:0;width:auto}
+#goSide .nav-cup,#goSide .bb-i,#goSide .go-hr svg,#goSide .go-hr img,#goSide .go-hr span:not(.go-badge){display:none!important}
+html body #goSide .nav-item,html body #goSide button[id],html body #goSide #pointsJoueur{display:block;flex:none;width:100%!important;height:auto!important;min-width:0;margin:0;padding:11px 8px!important;background:none!important;border:0!important;border-left:3px solid transparent!important;border-radius:6px!important;box-shadow:none!important;color:#d6d6e0!important;font:600 12px/1.25 system-ui,sans-serif!important;text-align:left;text-transform:none;transform:none!important;animation:none!important;cursor:pointer;position:relative;box-sizing:border-box}
+#goSide .nav-item span,#goSide .bb-l{font:inherit!important;color:inherit}
+html body #goSide .nav-item.active{background:#23131b!important;border-left-color:#e5383b!important;color:#fff!important}
+html body #goSide #pointsJoueur{color:#fff!important;font-size:16px!important;text-align:center;cursor:default}
+html body #goSide #pointsJoueur::before{content:none!important}
+html body #goSide #acheterPointsBtn{border:1px solid #e5383b!important;border-radius:20px!important;text-align:center}
+.go-sep{border-top:1px solid #2a2a3a;margin:8px 0}
+#goSide .go-badge{position:absolute;right:2px;top:8px}
+.content{padding:8px 8px 30px!important}
+html body #goBanner{margin:0 0 12px;border:0;border-radius:18px;box-shadow:0 6px 24px rgba(229,56,59,.25)}
+html body .th-hero{background:#151522;border:1px solid #2a2a3a;box-shadow:none}
+html body .th-hero:before{display:none}
+html body .th-t em,html body .lv-sc{color:#ff4d55}
+html body .go-match,html body .go-card,html body .card,html body .go-ia-card,html body .lv-row,html body #duelList .dl-row{background:#151522!important;border:1px solid #26263a!important;border-radius:20px!important;box-shadow:none!important}
+html body .pr-odd{background:#0d0d15;border-color:#34344a;border-radius:20px}
+html body .pr-odd.sel{background:#e5383b;border-color:#e5383b;color:#fff}
+html body .pr-odd b,html body .pr-league{color:#ff6167}
+html body .pr-odd.sel b{color:#fff}
+html body .go-ia-grid{grid-template-columns:1fr}
+</style>
+<script>
+(function(){
+  function q(s){return document.querySelector(s)}
+  var side=document.createElement('aside'); side.id='goSide';
+  document.body.appendChild(side);
+  function sep(){var d=document.createElement('div');d.className='go-sep';side.appendChild(d)}
+  var head=q('.go-header'), nav=q('.top-nav'), barre=q('#barreBoutons');
+  if(head) side.appendChild(head); sep();
+  if(nav) side.appendChild(nav); sep();
+  if(barre) side.appendChild(barre);
+  var tn=q('.nav-tn'); if(tn && !tn.textContent.trim()) tn.insertAdjacentHTML('beforeend','<span>Tournoi</span>');
+  [['goProfilBtn','Mon compte'],['goBell','Notifications'],['goSupport','Service client'],['goInstall','Télécharger']].forEach(function(x){
+    var b=document.getElementById(x[0]); if(b) b.insertAdjacentText('afterbegin',x[1]);
+  });
+  /* Diaporama visible sur tous les onglets */
+  var ban=q('#goBanner'), c=q('.content');
+  if(ban&&c) c.insertBefore(ban,c.firstChild);
+  var voir=q('#goVoir');
+  if(voir) voir.addEventListener('click',function(){var p=q('#goSide .nav-item');if(p&&!q('#tab-programme.active'))p.click()},true);
+  /* Points : uniquement le nombre */
+  var pts=q('#pointsJoueur');
+  function nombre(){var n=pts.textContent.replace(/\s*(pts|points?)\b/i,'').replace(/[^\d\s.,\u202f\u00a0-]/g,'').trim();if(n&&n!==pts.textContent)pts.textContent=n}
+  if(pts){new MutationObserver(nombre).observe(pts,{childList:true,characterData:true,subtree:true});nombre()}
+})();
+</script>
+<style id="styleGauche2">
+html body #goSide #barreBoutons{display:block!important;background:none!important}
+html body #goSide button#btnSon{background:#6b7280!important;color:#fff!important;border-radius:20px!important;text-align:center;margin-bottom:8px}
+html body #goSide button#acheterPointsBtn{background:#1d6fe8!important;border-color:#1d6fe8!important;color:#fff!important;margin-bottom:8px}
+html body #goSide #pointsJoueur{display:flex!important;flex-direction:row;align-items:center;justify-content:center;gap:5px;margin:8px 0;background:linear-gradient(180deg,#ffe27a,#d9a300)!important;color:#221a00!important;border-radius:20px!important;padding:10px 4px!important}
+html body #goSide #pointsJoueur::before{content:""!important;display:block;width:20px;height:20px;flex:0 0 20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e5e7eb' stroke='%234b5563'%3E%3Cellipse cx='9' cy='18' rx='8' ry='3.5'/%3E%3Cellipse cx='9' cy='14' rx='8' ry='3.5'/%3E%3Cellipse cx='9' cy='10' rx='8' ry='3.5'/%3E%3Ccircle cx='17' cy='8' r='6'/%3E%3C/svg%3E") center/contain no-repeat}
+html body .tn-parr{position:static!important;width:100%!important;box-sizing:border-box;margin:14px 0 0!important}
+html body #tab-tournoi{padding-bottom:20px!important}
+#tab-paris iframe{display:block;width:100%;height:80vh;border:0;border-radius:16px;background:#08080d}
+</style>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var tn=$('.nav-tn'); if(tn) tn.innerHTML='<span>Tournoi</span>';
+  var parr=$('.tn-parr'), tab=$('#tab-tournoi'); if(parr&&tab) tab.appendChild(parr);
+  /* Paris : un onglet dans la page */
+  var item=[].find.call(document.querySelectorAll('.nav-item'),function(n){return /ouvrirParis/.test(n.getAttribute('onclick')||'')});
+  var box=document.createElement('div'); box.id='tab-paris'; box.className='tab-content';
+  $('.content').appendChild(box);
+  window.ouvrirParis=function(){
+    if(!box.firstChild){
+      var f=document.createElement('iframe'); f.title='Paris'; f.src='/paris.html';
+      f.addEventListener('load',function(){
+        try{var d=f.contentDocument,s=d.createElement('style');s.textContent='.go-top,.go-intro,footer,#goRetour,a.back{display:none!important}body,.go-main{margin:0!important;padding:0!important;min-height:0!important}';d.head.appendChild(s);
+          var m=d.querySelector('.go-games');if(m&&window.ResizeObserver)new ResizeObserver(function(){if(m.offsetHeight)f.style.height=(m.offsetHeight+24)+'px'}).observe(m);}catch(e){}
+      });
+      box.appendChild(f);
+    }
+    showTab('paris',item);
+  };
+})();
+</script>
+<style id="styleDemandes">
+/* diaporama fixe quand on fait défiler */
+html body .content #goBanner{position:sticky!important;top:0;z-index:100}
+/* boutons du bas : la taille du bouton Son, seule la couleur change */
+html body #goSide #barreBoutons #btnSon,html body #goSide #barreBoutons #acheterPointsBtn,html body #goSide #barreBoutons #btnMesParis,html body #goSide #barreBoutons #pointsJoueur,html body #goSide #barreBoutons #logout-btn,html body #goSide #barreBoutons #prBulle{position:static!important;transform:none!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:4px;width:100%!important;height:42px!important;min-height:0;margin:0 0 8px!important;padding:0 4px!important;border:0!important;border-radius:20px!important;box-shadow:none!important;font-size:12px!important;white-space:nowrap}
+html body #goSide #barreBoutons #btnSon{background:#6b7280!important}
+html body #goSide #barreBoutons #acheterPointsBtn{background:#1d6fe8!important}
+html body #goSide #barreBoutons #btnMesParis{background:#079a3b!important;color:#fff!important}
+html body #goSide #barreBoutons #logout-btn{background:#6d3fc4!important;color:#fff!important}
+html body #goSide #barreBoutons #prBulle{background:#e51d2b!important;color:#fff!important;font-weight:700}
+html body #goSide #barreBoutons #prBulle:not(.show){display:none!important}
+</style>
+<script>
+(function(){
+  /* le bouton rouge « Parié » rejoint les autres boutons */
+  var b=document.getElementById('prBulle'), p=document.getElementById('pointsJoueur');
+  if(b&&p) p.parentNode.insertBefore(b,p);
+  /* retour depuis un jeu : on revient sur l'onglet Paris */
+  if(location.hash==='#paris'&&window.ouvrirParis) window.ouvrirParis();
+})();
+</script>
+<style id="styleTournoiMatchs">
+/* fenêtre « Parrainer un tournoi » : au-dessus de la barre de gauche */
+html body #tnModal{z-index:20000}
+html body #tnModal .tn-box{max-height:92vh;overflow-y:auto;box-sizing:border-box}
+/* bouton « Parrainer un tournoi » fixé en bas */
+html body #tab-tournoi .tn-parr{position:fixed!important;left:calc(var(--gw) + 8px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto!important;margin:0!important;z-index:200}
+html body #tab-tournoi{padding-bottom:80px!important}
+/* cartes des matchs plus petites */
+html body .go-match{padding:7px 9px 9px;margin-bottom:9px;border-radius:14px!important}
+html body .go-ml{margin-bottom:5px;gap:6px}
+html body .go-ball{width:20px;height:20px;font-size:12px}
+html body .go-league,html body .go-st{font-size:12px}
+html body .go-teams{margin-bottom:7px;gap:6px}
+html body .go-t{font-size:13px;gap:5px}
+html body .go-av{width:24px;height:24px;font-size:9px}
+html body .go-vs{font-size:14px}
+html body .pr-odds{gap:7px}
+html body .pr-odd{padding:5px 3px;font-size:12px;border-radius:14px}
+html body .pr-odd b{font-size:14px;margin-top:1px}
+</style>
+<script>
+(function(){var t=Date.now();(function voir(){
+  var ok=[].every.call(document.querySelectorAll('link[rel="stylesheet"]'),function(l){return !!l.sheet});
+  if(ok||Date.now()-t>8000) document.documentElement.classList.add('go-pret'); else setTimeout(voir,40);
+})();})();
+</script>
+</body></html>

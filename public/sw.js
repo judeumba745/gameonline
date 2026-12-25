@@ -2,7 +2,7 @@
    - l'application s'ouvre toujours (même sans internet, même si le serveur dort) grâce aux pages gardées en cache
    - les données (matchs, points, paris...) sont gardées : on voit la dernière version connue hors connexion
    - dès que le réseau revient, tout est remis à jour par les pages */
-const V = 'v21';
+const V = 'v22';
 const CACHE_STATIC = 'gameonline-static--duel3' + V;
 const CACHE_PAGES  = 'gameonline-pages--duel3' + V;
 const CACHE_API    = 'gameonline-api--duel3' + V;
@@ -112,8 +112,10 @@ self.addEventListener('fetch', e => {
       const cle = clePage(req.url);
       const pages = await caches.open(CACHE_PAGES);
       try {
-        const r = await reseau(new Request(req, { cache: 'no-cache' }), 3500);
-        if (r.ok) pages.put(cle, r.clone());
+        const demande = fetch(new Request(req, { cache: 'no-cache' }));
+        /* même arrivée en retard, la nouvelle page remplace l'ancienne copie */
+        e.waitUntil(demande.then(x => x.ok ? pages.put(cle, x.clone()) : null).catch(() => null));
+        const r = (await new Promise((ok, non) => { const t = setTimeout(() => non(new Error('timeout')), 3500); demande.then(x => { clearTimeout(t); ok(x.clone()); }, err => { clearTimeout(t); non(err); }); }));
         return r;
       } catch (err) {
         const copie = await pages.match(cle);

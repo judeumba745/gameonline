@@ -4,7 +4,7 @@
   const tk = () => { try { return localStorage.getItem('gameonline_token'); } catch (e) { return null; } };
   const JEUX = { dame: 'Dames', morpion: 'Morpion', echecs: 'Échecs', puissance4: 'Puissance 4' };
   const PIECES = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-  let sock, d, sel = null, fin = 0, ferme, dernierCoup = [], avantPlateau = null, avantId = null, attente = false;
+  let cache = null, sock, d, sel = null, fin = 0, ferme, dernierCoup = [], avantPlateau = null, avantId = null, attente = false;
   const h = (t) => String(t ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   const box = document.createElement('div');
   const css = document.createElement('style');
@@ -52,7 +52,10 @@
 .dx-card.gold{border-color:#ffd21a;box-shadow:0 0 34px rgba(255,210,26,.55)}.dx-card.gold h2{color:#ffd21a}
 .dx-big{font-size:58px;line-height:1.1}.dx-card h2{margin:6px 0;font-size:25px}.dx-card p{color:#d9e0e9;font-size:14.5px;line-height:1.5;margin:8px 0}
 .dx-sceau{display:inline-block;margin:6px 0;padding:6px 12px;border-radius:12px;background:#0b1a11;border:1px solid #1c7a3a;color:#9fe7b6;font-size:12.5px;font-weight:700}
-.dx-mini b{color:#2dff7a}`;
+.dx-mini b{color:#2dff7a}
+#duelBox.mini{inset:8px 8px auto auto;width:max-content;max-width:min(240px,60vw);padding:8px 34px 8px 10px;font-size:12px;overflow:visible}
+#duelBox.mini button{padding:5px 10px;margin:4px 0 0;font-size:12px}
+#duelBox.mini button.dx-fermer{position:absolute;right:4px;top:4px;width:26px;height:26px;padding:0;margin:0;border-radius:50%;background:#374151;box-shadow:none}`;
   box.id = 'duelBox';
 
   const send = (ev, q) => sock.emit(ev, Object.assign({ token: tk(), id: d && d.id }, q));
@@ -112,10 +115,12 @@
       const titre = d.status !== 'done' ? 'Duel annulé' : gagne ? `Gagné ! +${pts(2 * d.mise)} pts` : 'Perdu';
       html = `<div class="dx">${d.status === 'done' ? entete(moi) : ''}<div class="dx-card${gagne ? ' gold' : ''}"><div class="dx-big">${grand}</div><h2>${titre}</h2>${d.status === 'done' ? '<div class="dx-sceau">🔒 Résultat enregistré par le serveur</div>' : ''}<p>${h(d.msg)}</p>${btn('fermer', 'Fermer')}</div>${d.board ? cellules() : ''}</div>`;
     }
-    box.className = mini ? 'mini' : ''; box.innerHTML = html; box.style.display = 'block';
+    if (mini) html += '<button data-a="cacher" class="dx-fermer" aria-label="Fermer">✕</button>';
+    box.className = mini ? 'mini' : ''; box.innerHTML = html; box.style.display = mini && cache === d.id + d.status ? 'none' : 'block';
   }
   box.onclick = e => {
     const cel = e.target.closest && e.target.closest('[data-c]'), a = e.target.dataset.a, c = cel ? cel.dataset.c : e.target.dataset.c;
+    if (a === 'cacher') { cache = d.id + d.status; box.style.display = 'none'; return; }
     if (a === 'oui' || a === 'non') send('duel:answer', { ok: a === 'oui' });
     if (a === 'quit') { if (e.target.dataset.sur) send('duel:quit'); else { e.target.dataset.sur = 1; e.target.textContent = 'Confirmer : perdre la mise'; } }
     if (a === 'fermer') { d = null; draw(); }
@@ -149,7 +154,7 @@
   ask.innerHTML = `<div><h3 id="duelAskNom" style="margin:0 0 4px"></h3><small id="duelAskPts" style="color:#facc15"></small>
     <select id="duelAskJeu">${Object.entries(JEUX).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <input id="duelAskMise" type="number" min="1" step="1" inputmode="numeric" placeholder="Points à miser">
-    <p style="font-size:12px;color:#9ca3af;margin:4px 0">Terrain : 500 pts, payés par celui qui invite. Le jeu démarre 5 min après son acceptation.</p>
+    <p style="font-size:12px;color:#9ca3af;margin:4px 0">Terrain : 500 pts, payés par celui qui invite. Le jeu démarre 2 min après son acceptation.</p>
     <p id="duelMsg" style="color:#f87171;min-height:1em;margin:4px 0"></p>
     <button id="duelAskOk">Demande</button><button class="non" id="duelAskNon">Annuler</button></div>`;
   function ouvrirDemande(id) {
@@ -180,10 +185,16 @@
   let toastT, allerT, deja = {};
   /* Notifications en haut de l'écran : chacune reste 5 secondes, puis la suivante s'affiche (aucune n'est perdue) */
   let fileMsg = [], affiche = false, matchAffiche = null;
+  function croix() {
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'go-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Fermer');
+    x.style.cssText = 'position:absolute;right:6px;top:6px;width:26px;height:26px;border:0;border-radius:50%;background:#ffffff33;color:#fff';
+    x.onclick = () => { clearTimeout(toastT); toast.style.display = 'none'; suivantMsg(); };
+    toast.style.paddingRight = '38px'; toast.appendChild(x);
+  }
   function suivantMsg() {
     const t = fileMsg.shift();
     if (t === undefined) { affiche = false; matchAffiche = null; toast.style.display = 'none'; return; }
-    affiche = true; matchAffiche = t.matchId || null; toast.textContent = '🔮 ' + t.text; toast.style.display = 'block';
+    affiche = true; matchAffiche = t.matchId || null; toast.textContent = '🔮 ' + t.text; croix(); toast.style.display = 'block';
     clearTimeout(toastT); toastT = setTimeout(suivantMsg, 5000);
   }
   function messageTournoi(t, matchId) { if (fileMsg.length < 40) fileMsg.push({ text: t, matchId: matchId || null }); if (!affiche) suivantMsg(); }
@@ -193,14 +204,14 @@
     fileMsg = fileMsg.filter(m => String(m.matchId) !== String(d.matchId));
     clearTimeout(allerT); delete deja[d.matchId]; deja[d.matchId] = Date.now() + 3600000;
     if (matchAffiche && String(matchAffiche) === String(d.matchId)) { clearTimeout(toastT); suivantMsg(); }
-    else if (toast.querySelector('button')) { toast.style.display = 'none'; affiche = false; suivantMsg(); }
+    else if (toast.querySelector('button:not(.go-x)')) { toast.style.display = 'none'; affiche = false; suivantMsg(); }
   }
   function auTerrain(g) {
     if (location.search.includes(g.matchId) || deja[g.matchId] > Date.now()) return;
     deja[g.matchId] = Date.now() + 15000;
     const url = g.page + '?matchId=' + encodeURIComponent(g.matchId) + '&token=' + encodeURIComponent(tk());
     toast.innerHTML = '🏆 Ton match commence ! Direction le terrain…<br><button style="margin-top:8px;background:#0f6;color:#000;border:0;border-radius:10px;padding:10px 18px;font-weight:700">Jouer maintenant</button>';
-    toast.style.display = 'block'; clearTimeout(toastT); fileMsg = []; affiche = false;
+    croix(); toast.style.display = 'block'; clearTimeout(toastT); fileMsg = []; affiche = false;
     toast.querySelector('button').onclick = () => { location.href = url; };
     clearTimeout(allerT); allerT = setTimeout(() => { location.href = url; }, 4000);
   }

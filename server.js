@@ -483,7 +483,7 @@ app.use(express.json({ limit: '4mb', verify: (req, res, buf) => { if (req.url &&
 app.use((req, res, next) => {
     let chemin = '';
     try { chemin = decodeURIComponent(req.path).toLowerCase(); } catch (e) { return res.status(400).send('Requête invalide'); }
-    if (/(^|\/)\./.test(chemin) || /(^|\/)(server\.js|push\.js|boule-magique\.js|paiement-sms\.js|package(-lock)?\.json|node_modules)(\/|$)/.test(chemin)) {
+    if (/(^|\/)\./.test(chemin) || /(^|\/)(server\.js|push\.js|boule-magique\.js|paiement-sms\.js|partner\.js|package(-lock)?\.json|node_modules)(\/|$)/.test(chemin)) {
         return res.status(404).send('Not found');
     }
     next();
@@ -1805,8 +1805,8 @@ app.post('/api/auth/register', async (req, res) => {
         const checkPhone = PhoneRules.verifierComplet(phone);
         if (!checkPhone.ok) return res.status(400).json({ error: checkPhone.error });
         const cleanedPhone = checkPhone.phone;
-        /* pour le moment : comptes réservés aux numéros Orange RD Congo (paiement Orange Money) */
-        if (!/^\+?243(80|84|85|89)\d{7}$/.test(cleanedPhone)) return res.status(400).json({ error: 'Pour le moment, il faut un numéro Orange RD Congo (080, 084, 085 ou 089).' });
+        /* pour le moment : Orange, Vodacom et Airtel RD Congo (achats et retraits : Orange Money seulement) */
+        if (!/^\+?243(?:8[0-5]|89|9[789])\d{7}$/.test(cleanedPhone)) return res.status(400).json({ error: 'Il faut un numéro Orange, Vodacom ou Airtel RD Congo.' });
         if (tropEssais('reg:' + req.ip, 20, 3600000)) return res.status(429).json({ error: 'Trop de tentatives, réessaie plus tard' });
         await databaseReady;
         const exists = await pool.query('SELECT id FROM users WHERE email=$1 LIMIT 1', [normalizedEmail]);
@@ -2366,6 +2366,8 @@ app.post('/api/parrain',async (req,res)=>{
     const games=[].concat(req.body.games||[]).filter(g=>['dame','echecs','morpion','puissance4'].includes(g));
     const o=joueurDe(token);
     if(!o)return res.status(401).json({error:'Utilisateur non reconnu'});
+    const part=await pool.query("SELECT 1 FROM partners WHERE user_id=$1 AND status='active'",[String(o.id)]).catch(()=>null);
+    if(!part||!part.rowCount)return res.status(403).json({error:'Seul un compte partenaire peut parrainer un tournoi.'});
     if(!nom||!games.length||!Number.isInteger(fee)||fee<1)return res.status(400).json({error:'Nom, jeux et montant obligatoires.'});
     if(![debut,fin,lancement].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))||fin<debut||lancement<=fin||minuit(lancement)<=new Date())
         return res.status(400).json({error:'Dates invalides : le lancement doit suivre la fin des inscriptions.'});
@@ -3313,6 +3315,7 @@ app.post('/api/player/withdraw', async (req, res) => {
         const pts = Math.floor(Number(req.body.points));
         if (!Number.isFinite(pts) || pts <= 0) return res.status(400).json({ success: false, error: 'Nombre de points invalide' });
         await ensureWallet(player);
+        if (!/^\+?243(80|84|85|89)\d{7}$/.test(normalizePhone(player.phone))) return res.status(400).json({ success: false, error: 'Les retraits sont disponibles pour le moment seulement avec Orange Money.' });
         const wallet = await spendPoints(player.phone, pts, 'Retrait de points');
         await pool.query(`INSERT INTO withdraw_requests (id, phone, points) VALUES ($1,$2,$3)`,
             ['wd_' + crypto.randomUUID(), normalizePhone(player.phone), pts]);
@@ -4245,6 +4248,11 @@ try {
         aviatorHistorique
     });
 } catch (e) { console.error('Boule magique désactivée :', e.message); }
+
+/*========================================================COMPTES PARTENAIRES (module isolé, migrations additives)========================================================*/
+try {
+    require('./partner').installer({ app, pool, databaseReady, findPlayerByToken, ensureWallet, emitWalletUpdate, requireAdmin });
+} catch (e) { console.error('Module partenaires désactivé :', e.message); }
 
 /*========================================================ACHAT DE POINTS PAR SMS DE TRANSACTION========================================================*/
 try {

@@ -11,10 +11,19 @@
   /* Onglet Tournoi : le menu du bas disparaît et seul le bouton « Parrainer un tournoi » reste, fixe (il ne défile pas) */
   bas.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;margin:0;display:none;width:auto';
   document.body.appendChild(bas); tab.style.paddingBottom = '96px';
+  /* même taille et même alignement que le bouton « Tournoi GameOnline » */
+  const memeTaille = () => {
+    const r = haut.getBoundingClientRect(); if (!r.width) return;
+    [['left', r.left], ['width', r.width], ['height', r.height], ['min-height', r.height]].forEach(([k, v]) => bas.style.setProperty(k, v + 'px', 'important'));
+    bas.style.setProperty('right', 'auto', 'important'); bas.style.fontSize = getComputedStyle(haut).fontSize; bas.style.boxSizing = 'border-box';
+  };
+  if (window.ResizeObserver) new ResizeObserver(memeTaille).observe(haut);
+  addEventListener('resize', memeTaille);
   const majBarre = () => {
     const on = tab.classList.contains('active'), b = document.getElementById('barreBoutons');
     if (b) b.style.display = on ? 'none' : '';
     bas.style.display = on ? 'block' : 'none';
+    if (on) requestAnimationFrame(memeTaille);
   };
   new MutationObserver(majBarre).observe(tab, { attributes: true, attributeFilter: ['class'] });
   majBarre();
@@ -110,6 +119,10 @@
     box.append(...(corps ? [el('p', '', corps)] : []), go, msg, x);
     fond.replaceChildren(box); fond.style.display = 'block';
   }
+  /* Bouton réservé aux comptes partenaires */
+  bas.style.setProperty('display', 'none', 'important');
+  fetch('/api/partner/state?token=' + encodeURIComponent(localStorage.getItem('gameonline_token') || ''), { cache: 'no-store' })
+    .then(r => r.json()).then(d => { if (d.isPartner) bas.style.removeProperty('display'); }).catch(() => {});
   bas.onclick = () => ouvrir('Parrainer un tournoi', Object.keys(JEUX), [
     ['nom', 'Nom du championnat', 'text'], ['fee', "Points d'inscription par jeu", 'number'],
     ['debut', 'Début des inscriptions', 'date'], ['fin', 'Fin des inscriptions', 'date'], ['lancement', 'Lancement du tournoi', 'date']
