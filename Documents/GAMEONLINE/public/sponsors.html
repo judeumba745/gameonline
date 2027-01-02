@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr"><head><script src="/go-shell.js" defer></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Devenir sponsor | GameOnline</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b0f17;color:#eef2f8;font:16px/1.6 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:24px 16px}h1{font-size:26px;line-height:1.25}h2{font-size:18px;color:#ffcc00;margin-top:28px}a{color:#ffcc00}.c{background:#151c2a;border-radius:12px;padding:14px;margin:10px 0}.g{display:flex;gap:10px}.g .c{flex:1;text-align:center}.g b{display:block;font-size:28px;color:#19e060}.btn{display:block;text-align:center;background:#ffcc00;color:#111;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;margin:20px 0}</style></head>
+<body><main><a href="/">← Accueil</a>
+<h1>Sponsorisez GameOnline</h1>
+<p>Une plateforme de jeux en ligne pensée pour le mobile, en préparation pour un lancement début 2027.</p>
+<div class="g"><div class="c"><b id="n">…</b>comptes inscrits</div></div>
+<h2>Ce que nous proposons</h2>
+<div class="c">Votre marque sur les affiches à l’ouverture du site.</div>
+<div class="c">Votre image dans le diaporama du tableau des jeux.</div>
+<div class="c">Un tournoi portant le nom de votre entreprise.</div>
+<h2>Où nous en sommes</h2>
+<p>L’autorisation de l’État n’est pas encore obtenue. Nous cherchons des partenaires pour financer cette étape.</p>
+<a class="btn" href="mailto:judeumba745@gmail.com?subject=Sponsoring%20GameOnline">Nous contacter</a>
+<p><a href="/confiance.html">Règles, âge et confidentialité</a></p>
+<script>fetch('/api/public/stats').then(function(r){return r.json()}).then(function(d){document.getElementById('n').textContent=d.success?d.inscrits:'—'}).catch(function(){document.getElementById('n').textContent='—'});</script>
+</main></body></html>

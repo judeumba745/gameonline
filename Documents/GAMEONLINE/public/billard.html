@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Billard | GameOnline</title>
+<style>body{margin:0;background:#05080c;color:#fff;font-family:system-ui,sans-serif;text-align:center}header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}a,button{color:#ffcc00;background:none;border:0;font-size:15px;text-decoration:none}#s{font-weight:700;margin:2px 0 8px}canvas{display:block;margin:auto;touch-action:none;border:12px solid #6b3f1d;border-radius:16px;background:#0b6b3a;width:min(calc(100vw - 24px),calc((100vh - 150px)*.5625));aspect-ratio:9/16}p{font-size:13px;color:#9fb0c2;margin:8px}body{display:flex;flex-direction:column;align-items:center;padding:12px 0}#mode-badge{padding:10px 20px;border-radius:8px;font-weight:bold;margin-bottom:6px;background:#92400e;color:#facc15}#s{font-size:20px;margin:8px 0}
+#gameOver{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;align-items:center;justify-content:center;font-size:34px;font-weight:bold;z-index:10000;padding:20px}#gameOver button,#gameOver a{font-size:20px;margin-top:20px;padding:15px 30px;border-radius:10px;background:#facc15;color:#000}
+</style></head>
+<body><div id="mode-badge">Mode : Billard</div>
+<div id="s"></div><div id="gameOver"><div id="fin"></div><button onclick="nouvelle()">Rejouer</button><a href="/tableau.html">Retour</a></div><canvas id="c" width="360" height="640"></canvas>
+<p id="aide">Glissez le doigt vers l’arrière puis relâchez pour tirer.</p>
+<script>
+var W=360,H=640,R=10,P=[[4,4],[356,4],[0,320],[360,320],[4,636],[356,636]];
+var mode=new URLSearchParams(location.search).get('mode')||'ia';
+var noms=mode==='ami'?['Joueur 1','Joueur 2']:['Vous','IA'];
+var c=document.getElementById('c'),g=c.getContext('2d'),balles,score,tour,roule,empoche,faute,depart,vise;
+function B(x,y,col,n){return{x:x,y:y,vx:0,vy:0,col:col,n:n}}
+function nouvelle(){
+  var cols=['#ffd21a','#1e88e5','#e53935','#8e24aa','#fb8c00','#2e7d32','#8d1c1c','#111','#ffd21a','#1e88e5'],n=0;
+  balles=[B(180,480,'#fff',0)];
+  for(var l=0;l<4;l++)for(var i=0;i<=l;i++,n++)balles.push(B(180+(i-l/2)*21,200-l*18.5,cols[n],n+1));
+  score=[0,0];tour=0;roule=false;vise=null;texte();
+}
+function texte(){
+  var t=noms[0]+' '+score[0]+' – '+score[1]+' '+noms[1];
+  var go=document.getElementById('gameOver');go.style.display=balles.length===1?'flex':'none';
+  if(balles.length===1)document.getElementById('fin').textContent=score[0]===score[1]?'Égalité':noms[score[0]>score[1]?0:1]+' : victoire !';
+  if(balles.length===1)t+=' · '+(score[0]===score[1]?'Égalité':noms[score[0]>score[1]?0:1]+' : victoire !');
+  else t+=' · Tour : '+noms[tour];
+  document.getElementById('s').textContent=t;
+}
+function tirer(dx,dy,f){balles[0].vx=dx*f;balles[0].vy=dy*f;roule=true;empoche=0;faute=false}
+function pas(){
+  for(var k=0;k<4;k++){
+    for(var i=balles.length-1;i>=0;i--){
+      var b=balles[i];b.x+=b.vx/4;b.y+=b.vy/4;
+      if(P.some(function(p){return Math.hypot(b.x-p[0],b.y-p[1])<21})){
+        if(i){balles.splice(i,1);empoche++}else{faute=true;b.x=-99;b.y=-99;b.vx=b.vy=0}
+        continue;
+      }
+      if(b.x<-50)continue;
+      if(b.x<R||b.x>W-R){b.vx*=-.9;b.x=Math.max(R,Math.min(W-R,b.x))}
+      if(b.y<R||b.y>H-R){b.vy*=-.9;b.y=Math.max(R,Math.min(H-R,b.y))}
+    }
+    for(var i=0;i<balles.length;i++)for(var j=i+1;j<balles.length;j++){
+      var a=balles[i],b=balles[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d>0&&d<2*R){
+        var nx=dx/d,ny=dy/d,e=(2*R-d)/2,v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+        a.x-=nx*e;a.y-=ny*e;b.x+=nx*e;b.y+=ny*e;
+        if(v>0){a.vx-=v*nx;a.vy-=v*ny;b.vx+=v*nx;b.vy+=v*ny}
+      }
+    }
+  }
+  var bouge=false;
+  balles.forEach(function(b){b.vx*=.985;b.vy*=.985;if(Math.hypot(b.vx,b.vy)<.08)b.vx=b.vy=0;else bouge=true});
+  if(!bouge)fin();
+}
+function fin(){
+  roule=false;score[tour]+=empoche;
+  if(faute){score[tour]=Math.max(0,score[tour]-1);var y=480;while(balles.some(function(b,i){return i&&Math.hypot(b.x-180,b.y-y)<22}))y+=22;balles[0].x=180;balles[0].y=y}
+  if(faute||!empoche)tour=1-tour;
+  texte();
+  if(mode!=='ami'&&tour===1&&balles.length>1)setTimeout(ia,700);
+}
+function ia(){
+  if(roule||tour!==1||balles.length<2)return;
+  var q=balles[0],best=null;
+  balles.slice(1).forEach(function(b){P.forEach(function(p){
+    var d=Math.hypot(p[0]-b.x,p[1]-b.y),gx=b.x-(p[0]-b.x)/d*2*R,gy=b.y-(p[1]-b.y)/d*2*R,e=Math.hypot(gx-q.x,gy-q.y)||1;
+    var cos=((gx-q.x)*(p[0]-b.x)+(gy-q.y)*(p[1]-b.y))/(e*d),note=cos*600-d-e;
+    if(!best||note>best.note)best={note:note,a:Math.atan2(gy-q.y,gx-q.x),f:Math.min(16,6+(d+e)/70)};
+  })});
+  var a=best.a+(Math.random()-.5)*.06;
+  tirer(Math.cos(a),Math.sin(a),best.f);
+}
+function rond(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function dessin(){
+  if(roule)pas();
+  g.clearRect(0,0,W,H);
+  P.forEach(function(p){rond(p[0],p[1],19,'#000')});
+  balles.forEach(function(b){rond(b.x,b.y,R,b.col);if(b.n){rond(b.x,b.y,5,'#fff');g.fillStyle='#000';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText(b.n,b.x,b.y+2.5)}});
+  if(vise&&vise.f>1){var q=balles[0];g.strokeStyle='#fff';g.setLineDash([6,6]);g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+vise.x*vise.f*12,q.y+vise.y*vise.f*12);g.stroke();g.setLineDash([])}
+  requestAnimationFrame(dessin);
+}
+var d0=null;
+c.onpointerdown=function(e){if(!roule&&balles.length>1&&(mode==='ami'||tour===0)){d0=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}};
+c.onpointermove=function(e){if(!d0)return;var x=d0[0]-e.clientX,y=d0[1]-e.clientY,d=Math.hypot(x,y)||1;vise={x:x/d,y:y/d,f:Math.min(16,d/10)}};
+c.onpointerup=function(){if(vise&&vise.f>1)tirer(vise.x,vise.y,vise.f);d0=vise=null};
+c.onpointercancel=function(){d0=vise=null};
+if(mode==='paris')document.getElementById('aide').textContent='Les paris sur le billard ne sont pas encore ouverts : partie gratuite contre l’IA.';
+nouvelle();dessin();
+</script><script src="/go-shell.js"></script></body></html>

@@ -1,0 +1,41 @@
+/* GameOnline - nouvel habillage. Apparence uniquement. */
+.go-k{position:relative;overflow:visible!important}
+.go-k::before{content:"👑";position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:17px;line-height:1}
+.go-header{padding-top:18px!important}
+.go-sub{border-bottom:2px solid #18b6ff;padding-bottom:2px}
+
+/* onglets */
+.top-nav .nav-icons{background:linear-gradient(180deg,#0b1a10,#020604);border:1.5px solid #19e060;border-radius:20px;padding:5px;box-shadow:0 0 14px rgba(0,255,102,.3)}
+.top-nav .nav-item.active{background:linear-gradient(180deg,#5dff5d,#0a9a2e)!important;border-radius:16px}
+
+/* barre du bas */
+#barreBoutons{gap:6px!important;background:linear-gradient(to top,#000 70%,rgba(0,0,0,0))!important}
+#barreBoutons button,#barreBoutons #pointsJoueur{flex:1 1 0!important;width:auto!important;max-width:92px!important;height:60px!important;border-radius:16px!important;background:linear-gradient(180deg,#0f2416,#020704)!important;border:1.5px solid #19e060!important;color:#fff!important;box-shadow:0 0 12px rgba(0,255,102,.35)!important}
+#barreBoutons #btnMesParis{background:linear-gradient(180deg,#4dff5a,#067a24)!important;border-color:#a6ffb0!important}
+#barreBoutons #logout-btn{background:linear-gradient(180deg,#ff3b3b,#8d0710)!important;border-color:#ff8a8a!important;box-shadow:0 0 14px rgba(255,40,40,.6)!important}
+#barreBoutons #pointsJoueur{color:#ffd21a!important}
+#barreBoutons .bb-i{font-size:23px!important}
+#barreBoutons .bb-l{font-size:9px!important;font-weight:800}
+
+/* matchs, cartes IA, tournois */
+.go-match{border:1.5px solid #19e060!important;border-left:5px solid #ffd21a!important;box-shadow:0 0 14px rgba(0,255,102,.22)}
+.pr-odd{border-radius:12px}
+.pr-jour{background:#07120b;border:1px solid #14592f;border-radius:14px;padding:10px;color:#fff;font-weight:800;font-size:14px}
+.go-ia-card{min-height:170px!important;border:2px solid #19e060!important;box-shadow:0 0 16px rgba(0,255,102,.35)}
+.go-ia-card .ic{font-size:64px!important}
+.tn-btn{box-shadow:0 0 14px rgba(255,210,26,.55)}
+
+/* choix du jeu */
+.go-card{border:2px solid #19e060!important;box-shadow:0 0 16px rgba(0,255,102,.4)}
+.go-solde{border:1.5px solid #e6d21a!important;box-shadow:0 0 14px rgba(255,210,26,.35)}
+.go-solde strong{color:#ffd21a!important}
+
+/* mon compte */
+.go-box{border:1.5px solid #19e060;box-shadow:0 0 30px rgba(0,255,102,.35)}
+.go-pl{background:#111;border-radius:10px;padding-left:12px!important;padding-right:12px!important;margin-bottom:6px}
+
+/* aviator */
+.pc{border-radius:14px;box-shadow:0 0 10px rgba(0,255,102,.25)}
+.chip{border-radius:12px!important;border:1px solid #1f6b3b!important}
+.miser{background:linear-gradient(180deg,#5dff6a,#0cb836)!important;color:#03140a!important;font-style:italic;font-weight:900!important;box-shadow:0 0 18px rgba(0,255,102,.6)}
+.multiplier{font-style:italic}

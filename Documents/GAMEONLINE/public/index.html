@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><script src="/go-shell.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Accueil</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="prefetch" href="/tableau.html">
+<link rel="preload" href="/splash.jpg" as="image">
+<meta name="theme-color" content="#000000">
+<style>
+/* Écran de démarrage : le logo occupe tout l'écran (plus d'écran noir avec un petit logo) */
+#goSplash{position:fixed;inset:0;z-index:99999;background:#04210d url(/splash.jpg) center/cover no-repeat;transition:opacity .35s ease}
+#goSplash.fin{opacity:0;pointer-events:none}
+</style>
+<style>
+html body{display:block!important;margin:0;min-height:100vh;height:auto;overflow-y:auto;background:radial-gradient(circle at top,#0d3b22,#05080c 60%)!important;color:#fff;font-family:system-ui,sans-serif}
+.acc{max-width:420px;margin:auto;padding:32px 18px 8px;text-align:center}
+.acc img{border-radius:20px}
+.acc h1{margin:10px 0 4px;font-size:34px}.acc h1 span{color:#ffcc00}
+.acc p{color:#c5d0dc;line-height:1.5}
+.acc-jeux{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.acc-jeux div{background:#ffffff12;border:1px solid #ffffff1f;border-radius:12px;padding:14px 4px;font-size:14px}
+html body .acc button{display:block;width:100%;margin:10px 0;padding:15px;border:0;border-radius:12px;background:#ffcc00;color:#111;font-size:17px;font-weight:700;cursor:pointer}
+html body .acc button.sec{background:transparent;color:#fff;border:2px solid #19e060}
+</style>
+</head>
+<body>
+  <div id="goSplash" aria-hidden="true"></div>
+  <main class="acc">
+    <img src="/icon-192.png" alt="Logo GameOnline" width="88" height="88">
+    <h1>Game<span>Online</span></h1>
+    <p>Jouez, défiez vos amis et participez aux tournois depuis votre téléphone.</p>
+    <div class="acc-jeux"><div>🎲 Loto</div><div>✈️ Aviator</div><div>🏎️ Course</div><div>🐎 Chevaux</div><div>♟️ Échecs</div><div>🏆 Tournois</div></div>
+    <button onclick="location.href='/inscription.html'">S'inscrire</button>
+    <button class="sec" onclick="location.href='/login.html'">Se connecter</button>
+  </main>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
+</script>
+
+  <script>
+    // Auto-login si déjà connecté (le logo reste affiché le temps de passer au tableau)
+    (function () {
+      var splash = document.getElementById('goSplash');
+      var connecte = false;
+      /* tableau.html + son contenu sont téléchargés tout de suite */
+      try { fetch('/tableau.html').catch(function () {}); fetch('/pwa.js').catch(function () {}); } catch (e) {}
+      try { connecte = !!localStorage.getItem('gameonline_token'); } catch (e) {}
+      if (connecte) {
+        setTimeout(function () { window.location.replace('/tableau.html'); }, 900);
+      } else {
+        setTimeout(function () { splash.classList.add('fin'); setTimeout(function () { splash.remove(); }, 400); }, 900);
+      }
+    })();
+  </script>
+<div style="text-align:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));font:13px system-ui;color:#aaa;width:100%">18+ · <a href="/sponsors.html" style="color:#ffcc00">Devenir sponsor</a> · <a href="/confiance.html" style="color:#ffcc00">Règles et confidentialité</a></div>
+</body>
+</html>

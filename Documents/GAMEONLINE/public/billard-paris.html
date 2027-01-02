@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Billard · Paris</title>
+<style>body{margin:0;background:#05080c;color:#fff;font-family:system-ui;text-align:center;padding:10px}a{color:#ffd21a}input,button{font-size:16px;padding:11px;border-radius:10px;border:1px solid #19e060;background:#000;color:#fff;width:130px}button{background:#19e060;color:#000;font-weight:800}</style></head><body>
+<a href="/Paris.html">← Retour</a> <b>🎱 Billard · mise ×3</b> · <b id="pts" style="color:#ffd21a"></b> · <span id="man"></span><p id="s">IA renforcée. Glissez vers l’arrière puis relâchez pour tirer.</p>
+<canvas id="c" width="360" height="640"></canvas>
+<script src="/billard-moteur.js"></script><script>
+const $ = id => document.getElementById(id), token = localStorage.getItem('gameonline_token');
+async function api(u, o) {
+  try {
+    const r = await (await fetch('/api/billard/' + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, ...o }) })).json();
+    if (!r.success) throw new Error(r.error);
+    montrer(r);
+  } catch (e) { $('s').textContent = e.message; if (u === 'coup') api('etat'); }
+}
+function montrer(r) {
+  const p = r.partie;
+  if (r.points != null) $('pts').textContent = r.points + ' pts';
+  if (p) $('man').textContent = 'Manche ' + p.manche;
+  if (!p) return location.replace('/Paris.html');
+  $('s').textContent = r.resultat ? { gagne: 'Gagné ! +' + r.gain + ' points', perdu: 'Perdu', egalite: 'Égalité : mise rendue' }[r.resultat] : 'Vous ' + p.score[0] + ' – ' + p.score[1] + ' IA · Mise ' + p.mise;
+  GOBillard.monter($('c'), p.balles, !r.resultat, (a, f) => api('coup', { a, f }), r.coups);
+}
+api('etat');
+</script><script src="/go-shell.js"></script></body></html>

@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Billard · Duel</title>
+<style>html,body{margin:0;min-height:100%;background:#05080c;color:#fff;font-family:system-ui;text-align:center}body{padding:12px}#mode-badge{display:inline-block;padding:10px 20px;border-radius:8px;font-weight:bold;background:#92400e;color:#facc15}a{color:#facc15;display:block;margin-top:24px}</style></head><body>
+<div id="mode-badge">Mode : Billard · Duel</div><p id="etat">Chargement de la table…</p><a href="/tableau.html">← Retour au tableau</a>
+<script src="/billard-moteur.js"></script><script src="/go-shell.js"></script>
+<script>setTimeout(function () { var b = document.getElementById('duelBox'); document.getElementById('etat').textContent = b && b.style.display === 'block' ? '' : 'Aucune table reçue. Retournez au tableau ou actualisez la page.'; }, 8000);</script></body></html>
